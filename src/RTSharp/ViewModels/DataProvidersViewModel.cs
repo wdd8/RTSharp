@@ -117,7 +117,12 @@ namespace RTSharp.ViewModels
             };
 
             var item = new DataProviderItemViewModel(model, DataProvider, SpeedChartEnabled);
-            Items.Add(item);
+
+            var index = 0;
+            while (index < Items.Count && StringComparer.CurrentCultureIgnoreCase.Compare(Items[index].DataProvider.DisplayName, model.DisplayName) <= 0)
+                index++;
+            Items.Insert(index, item);
+
             return item;
         }
 
