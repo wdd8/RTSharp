@@ -162,27 +162,26 @@ namespace RTSharp.ViewModels.TorrentListing
                         }
                     }
 
+                    var added = new List<Models.Peer>();
                     foreach (var changedPeer in peers.FullUpdate) {
-                        if (hs.TryGetValue(changedPeer.IPPort, out var existingPeer)) {
+                        if (hs.TryGetValue(changedPeer.IPPort, out var peer)) {
                             // Update
-                            existingPeer.UpdateFromPluginModel(changedPeer);
+                            peer.UpdateFromPluginModel(changedPeer);
                         } else {
                             // Add
-                            var peer = Models.Peer.FromPluginModel(changedPeer);
-                            peer.Origin = null;
-                            PeersViewModel.Peers.Add(peer);
+                            peer = Models.Peer.FromPluginModel(changedPeer);
+                            peer.Origin = "Loading...";
+                            added.Add(peer);
                         }
-                    }
 
-                    foreach (var peer in PeersViewModel.Peers) {
-                        peer.Origin ??= "Loading...";
-
-                        if (peer.Origin == "Loading..." && peer.DLSpeed > 0 || peer.UPSpeed > 0) {
+                        if (peer.Origin == "Loading..." && (peer.DLSpeed > 0 || peer.UPSpeed > 0))
                             PeerInfoFetches.Writer.TryWrite(peer);
-                        }
                     }
 
-                    PeersViewModel.PeersView.Refresh();
+                    // Sort existing
+                    PeersViewModel.SortPeers();
+                    // Insert into correct places
+                    PeersViewModel.InsertPeers(added);
 
                     lastFetchedFor = fetchedFor;
                 }

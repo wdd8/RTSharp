@@ -1,0 +1,51 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<html>
+<head>
+   <title>BitTorrent terms</title>
+   <meta name="keywords" content="BitTorrent,Glossary,Torrent,Magnet link,Info hash,Piece,Block,Hashing,Private torrent,Peer,Seeder,Leecher,Swarm,Ratio,Tracker,Announce,Scrape,DHT,PEX,LSD,Interested,Choke,Unchoke,Upload slots,Optimistic unchoke,Snubbed,Endgame,Wasted,Incoming connection,Port forwarding,Encryption,uTP,Hole punching">
+   <link rel="stylesheet" type="text/css" href="help.css">
+</head>
+<body bgcolor="#FFFFFF">
+
+<p>BitTorrent has its own vocabulary, and the torrent daemons use it everywhere: in their settings, in their logs and in the columns of RT#. The easiest way to learn it is to follow a download from the beginning to the end, so let's do exactly that.</p>
+
+<h2>What a torrent is</h2>
+<p>A torrent does not contain your data. It is a small file that describes the data: the names and sizes of the files, and a hash of every <b>piece</b>. The content is cut into pieces of the same size, usually between 256 KiB and 16 MiB, and as soon as a piece arrives the torrent daemon checks it against its hash. If the hash does not match, the piece is thrown away and downloaded again..</p>
+<p>Pieces are too large to ask for in one go, so they are requested in <b>blocks</b> of 16 KiB. One piece can therefore come from several peers at the same time.</p>
+<p>Every torrent is identified by its <b>info hash</b>, computed from the description above. V1 torrents use SHA-1, V2 torrents use SHA-256, and hybrid torrents have both. Note that the info hash covers more than the files: two torrents with the same files but a different private flag or source are different torrents for everybody, including the trackers.</p>
+<p>A <b>magnet link</b> is the minimal form of a torrent. It carries the info hash and sometimes the name and the trackers, but not the list of pieces. The torrent daemon first has to get the rest of the torrent from the peers, and only then it can start on the data.</p>
+<p>When you <b>recheck</b> a torrent, the torrent daemon reads all its data on the disk and verifies every piece against its hash. On a large torrent this takes a while, but afterwards the daemon knows exactly what is present and correct.</p>
+
+<h2>Finding peers</h2>
+<p>All the clients sharing a torrent form its <b>swarm</b>. Each of them is a <b>peer</b> for the others. A peer that has the whole torrent is a <b>seeder</b>, a peer that is still downloading is a <b>leecher</b>, although nothing stops a leecher from uploading the pieces it already has. In fact, it is expected to.</p>
+<p>But how does your torrent daemon find the swarm? There are four ways:</p>
+<div class="list">
+- The <b>tracker</b> is a server that keeps the list of peers. Your daemon <b>announces</b> itself: it tells the tracker that it is there and how much it has transferred, and receives a list of peers in return. It does this again after the interval requested by the tracker. The tracker can also answer a <b>scrape</b> with the number of seeders, peers and completed downloads, this is what the Trackers tab displays<br>
+- <b>DHT</b> (Distributed Hash Table) is a giant network formed by the BitTorrent clients themselves. Each client stores the peers of a few torrents, so you can find a swarm even if its tracker is down<br>
+- <b>PEX</b> (Peer Exchange): the peers you are connected to send you the addresses of the peers they know<br>
+- <b>LSD</b> (Local Service Discovery): peers on the same local network announce themselves to each other<br>
+</div>
+<p>A <b>private torrent</b> uses only its trackers, DHT, PEX and LSD are disabled for it. Private trackers rely on this to know who is in their swarms and how much everybody has uploaded.</p>
+
+<h2>Choking and interest</h2>
+<p>So your daemon is connected to fifty peers. Does it download from all fifty? No. A peer never sends anything on its own, and the exchange is controlled by two states that each side tells the other.</p>
+<p>The first one is <b>interest</b>. You are interested in a peer when it has pieces that you don't have yet, and you tell it so. The peer does the same towards you. Of course, a seeder is never interested in anybody, there is nothing left that it wants.</p>
+<p>The second one is <b>choking</b>. A peer that chokes you ignores your requests, a peer that has <b>unchoked</b> you sends you the blocks you ask for. Every connection starts choked in both directions. You download from a peer only when you are interested in it <i>and</i> it has unchoked you, and only in this case the Peers tab shows the flag D.</p>
+<p>Why not simply unchoke everybody? Because uploading to fifty peers at once means fifty slow transfers, and a slow transfer helps nobody: each peer waits a long time for its pieces and has nothing new to share with the others. Therefore every client unchokes only a few peers at a time. These are its <b>upload slots</b>, and their number is a setting of the torrent daemon.</p>
+<p>Who gets the slots? Every 10 seconds or so, a downloading client looks at which peers send it data the fastest and unchokes those. It is a simple deal: you upload to me, I upload to you. This is the reason why limiting your upload speed to almost nothing also makes your downloads slow. A seeding client cannot use this rule, since nobody sends it anything, so it unchokes the peers it can upload to the fastest, or simply lets all the peers take turns.</p>
+<p>This deal has one obvious problem: a new peer has nothing to offer, so nobody would ever unchoke it. The solution is the <b>optimistic unchoke</b>. Every 30 seconds or so, each client unchokes one more peer chosen at random, whatever its speed. The new peer gets its first pieces, and the client gets a chance to discover a partner faster than its current ones.</p>
+<p>And what if a peer unchokes you and then sends nothing? After about a minute without data, the peer is <b>snubbed</b>. Your daemon stops counting on it, gets the blocks elsewhere, and from now on uploads to it only with an optimistic unchoke.</p>
+
+<h2>The end of the download</h2>
+<p>The last percent of a download is often the slowest, because the few missing blocks may sit on one slow peer. To avoid this, the torrent daemon enters the <b>endgame</b>: it requests the last blocks from several peers at once, and keeps whichever copy comes first. The other copies are discarded and counted as <b>wasted</b>, together with the pieces that failed their hash check. A small amount of wasted data is perfectly normal. A large amount usually means a peer sending bad data, or a disk that does not keep what it is told.</p>
+<p>Once the download is finished, the torrent keeps seeding. Your <b>ratio</b> is the amount that you have uploaded divided by the amount that you have downloaded, so a ratio of 1 means you have given back as much as you have received. Private trackers usually ask for a minimum ratio.</p>
+
+<h2>Connections</h2>
+<p>A peer can connect to you, or you can connect to it. The first case is an <b>incoming connection</b>, and it is only possible if the port of your torrent daemon is reachable from the Internet. If you never see a single incoming connection on a busy torrent, your port is closed, and you can only reach the peers whose port is open.</p>
+<p>Some internet providers slow down BitTorrent traffic. <b>Encryption</b> makes this traffic harder to recognize. Either all the traffic is encrypted, or only the handshake at the start of the connection, which is cheaper but leaves the data itself readable. Note that this has nothing to do with privacy: the other peers still see your address and what you share.</p>
+<p><b>µTP</b> is a transport over UDP that slows down as soon as the network gets busy. With µTP, your torrents leave room for your other internet traffic instead of fighting with it.</p>
+<p>And when both peers are behind a router without an open port? Normally they cannot connect at all. With <b>NAT hole punching</b>, a third peer connected to both of them tells them to connect to each other at the same moment, and this gets through most routers.</p>
+<p>Finally, to <b>ban</b> a peer means to refuse all connections from its IP address. Use it for peers that keep sending bad data, they are the usual reason for a large amount of wasted data.</p>
+
+</body>
+</html>

@@ -5,15 +5,60 @@ namespace RTSharp.Shared.Abstractions
     public class Peer
     {
         [Flags]
-        public enum PEER_FLAGS : byte
+        public enum PEER_FLAGS : uint
         {
-            I_INCOMING = 1 << 0,
-            E_ENCRYPTED = 1 << 1,
-            S_SNUBBED = 1 << 2,
-            O_OBFUSCATED = 1 << 3,
-            P_PREFERRED = 1 << 4,
-            U_UNWANTED = 1 << 5,
-            Max = 1 << 6
+            /// <summary>
+            /// We're interested and the peer unchoked us
+            /// </summary>
+            DOWNLOADING = 1 << 0,
+            /// <summary>
+            /// We're interested, but the peer is choking us
+            /// </summary>
+            INTERESTED_CHOKED = 1 << 1,
+            /// <summary>
+            /// The peer is interested and we unchoked it
+            /// </summary>
+            UPLOADING = 1 << 2,
+            /// <summary>
+            /// The peer is interested, but we're choking it
+            /// </summary>
+            PEER_INTERESTED_CHOKED = 1 << 3,
+            /// <summary>
+            /// The peer unchoked us, but we're not interested
+            /// </summary>
+            UNINTERESTED_UNCHOKED = 1 << 4,
+            /// <summary>
+            /// We unchoked the peer, but it's not interested
+            /// </summary>
+            PEER_UNINTERESTED_UNCHOKED = 1 << 5,
+            OPTIMISTIC_UNCHOKE = 1 << 6,
+            SNUBBED = 1 << 7,
+            INCOMING = 1 << 8,
+            FROM_DHT = 1 << 9,
+            FROM_PEX = 1 << 10,
+            FROM_LSD = 1 << 11,
+            /// <summary>
+            /// Traffic is encrypted
+            /// </summary>
+            ENCRYPTED = 1 << 12,
+            /// <summary>
+            /// Only the handshake is encrypted
+            /// </summary>
+            OBFUSCATED = 1 << 13,
+            UTP = 1 << 14,
+            /// <summary>
+            /// NAT hole punching
+            /// </summary>
+            HOLEPUNCH = 1 << 15,
+            /// <summary>
+            /// Peer matched preferred peer filter
+            /// </summary>
+            PREFERRED = 1 << 16,
+            /// <summary>
+            /// Peer matched unwanted peer filter
+            /// </summary>
+            UNWANTED = 1 << 17,
+            Max = 1 << 18
         }
 
         /// <summary>

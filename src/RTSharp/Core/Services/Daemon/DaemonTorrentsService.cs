@@ -8,7 +8,6 @@ using RTSharp.Shared.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
@@ -207,27 +206,7 @@ namespace RTSharp.Core.Services.Daemon
                 Hashes = { In.Select(x => x.Hash.ToByteString()) }
             }, headers: DataProvider.GetBuiltInDataProviderGrpcHeaders(), cancellationToken: cancellationToken);
 
-            return result.Reply.ToInfoHashDictionary(x => x.InfoHash.ToByteArray(), IList<Peer> (x) => x.Peers.Select(i => new Peer
-            {
-                PeerId = i.PeerID,
-                IPPort = new IPEndPoint(new IPAddress(i.IPAddress.ToByteArray()), (ushort)i.Port),
-                Client = i.Client,
-                Flags = FlagsMapper.Map(i.Flags, a => a switch {
-                    TorrentsPeersReply.Types.PeerFlags.IIncoming => Shared.Abstractions.Peer.PEER_FLAGS.I_INCOMING,
-                    TorrentsPeersReply.Types.PeerFlags.EEncrypted => Shared.Abstractions.Peer.PEER_FLAGS.E_ENCRYPTED,
-                    TorrentsPeersReply.Types.PeerFlags.SSnubbed => Shared.Abstractions.Peer.PEER_FLAGS.S_SNUBBED,
-                    TorrentsPeersReply.Types.PeerFlags.OObfuscated => Shared.Abstractions.Peer.PEER_FLAGS.O_OBFUSCATED,
-                    TorrentsPeersReply.Types.PeerFlags.PPreferred => Shared.Abstractions.Peer.PEER_FLAGS.P_PREFERRED,
-                    TorrentsPeersReply.Types.PeerFlags.UUnwanted => Shared.Abstractions.Peer.PEER_FLAGS.U_UNWANTED,
-                    _ => throw new ArgumentOutOfRangeException(nameof(i.Flags), i.Flags, null)
-                }),
-                Done = i.Done,
-                Downloaded = i.Downloaded,
-                Uploaded = i.Uploaded,
-                DLSpeed = i.DLSpeed, 
-                UPSpeed = i.UPSpeed,
-                PeerDLSpeed = i.PeerDLSpeed
-            }).ToList());
+            return result.Reply.ToInfoHashDictionary(x => x.InfoHash.ToByteArray(), IList<Peer> (x) => x.Peers.Select(Mapper.MapFromProto).ToList());
         }
         
         public async Task<InfoHashDictionary<TorrentFiles>> GetTorrentsFiles(IList<Shared.Abstractions.Torrent> In, CancellationToken cancellationToken)

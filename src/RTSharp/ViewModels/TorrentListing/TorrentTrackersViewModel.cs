@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using RTSharp.Core.Services.Cache.Images;
 using RTSharp.Core.Services.Database.TrackerDb;
 using RTSharp.Shared.Abstractions;
+using RTSharp.Shared.Utils;
 
 using Serilog;
 
@@ -21,6 +22,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reactive.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
 namespace RTSharp.ViewModels.TorrentListing
@@ -29,6 +31,8 @@ namespace RTSharp.ViewModels.TorrentListing
     {
         public ObservableCollection<Models.Tracker> Trackers { get; } = new();
         public DataGridCollectionView TrackersView { get; }
+        public ComparerSortingAdapterFactory SortingAdapterFactory { get; }
+        private IComparer<object>? SortComparer;
 
         public Func<Window, Task<string?>> BrowseForIconDialog { get; set; } = null!; // view set
 
@@ -49,6 +53,26 @@ namespace RTSharp.ViewModels.TorrentListing
         {
             this.Parent = Parent;
             TrackersView = new DataGridCollectionView(Trackers);
+            SortingAdapterFactory = new ComparerSortingAdapterFactory(comparer => {
+                SortComparer = comparer;
+                SortTrackers();
+            });
+        }
+
+        public void SortTrackers()
+        {
+            if (SortComparer != null)
+                Trackers.Sort(SortComparer);
+        }
+
+        public void InsertTrackers(List<Models.Tracker> New)
+        {
+            if (SortComparer != null) {
+                Trackers.InsertSorted(CollectionsMarshal.AsSpan(New), SortComparer);
+            } else {
+                foreach (var tracker in New)
+                    Trackers.Add(tracker);
+            }
         }
 
         static readonly FrozenDictionary<string, Func<DataProviderTrackerCapabilities, bool>> StrToCap = new Dictionary<string, Func<DataProviderTrackerCapabilities, bool>>() {
@@ -148,7 +172,7 @@ namespace RTSharp.ViewModels.TorrentListing
 
             trackers[0].DisplayName = name;
             trackers[0].UpdateDisplay();
-            TrackersView.Refresh();
+            SortTrackers();
 
             try {
                 var trackerInfo = trackerDb.GetTrackerInfo(trackers[0].Domain);

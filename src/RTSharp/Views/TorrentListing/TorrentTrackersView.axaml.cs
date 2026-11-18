@@ -20,6 +20,7 @@ public partial class TorrentTrackersView : VmUserControl<TorrentTrackersViewMode
 
         BindViewModelActions(vm => {
             vm!.BrowseForIconDialog = ShowBrowserForIconDialog;
+            MainGrid.SortingAdapterFactory = vm.SortingAdapterFactory;
         });
 
         MainGrid.PointerPressed += EvGridPointerPressedClearSelection;

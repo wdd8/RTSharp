@@ -521,13 +521,23 @@ namespace RTSharp.Daemon.Services.qbittorrent
                                     TorrentsPeersReply.Types.PeerFlags mapFlag(char Flag)
                                     {
                                         return Flag switch {
-                                            'I' => TorrentsPeersReply.Types.PeerFlags.IIncoming,
-                                            'E' => TorrentsPeersReply.Types.PeerFlags.EEncrypted,
-                                            '?' => TorrentsPeersReply.Types.PeerFlags.SSnubbed, // ???
-                                            'u' => TorrentsPeersReply.Types.PeerFlags.SSnubbed, // ???
-                                            'S' => TorrentsPeersReply.Types.PeerFlags.SSnubbed, // ???
+                                            'D' => TorrentsPeersReply.Types.PeerFlags.Downloading,
+                                            'd' => TorrentsPeersReply.Types.PeerFlags.InterestedChoked,
+                                            'U' => TorrentsPeersReply.Types.PeerFlags.Uploading,
+                                            'u' => TorrentsPeersReply.Types.PeerFlags.PeerInterestedChoked,
+                                            'K' => TorrentsPeersReply.Types.PeerFlags.UninterestedUnchoked,
+                                            '?' => TorrentsPeersReply.Types.PeerFlags.PeerUninterestedUnchoked,
+                                            'O' => TorrentsPeersReply.Types.PeerFlags.OptimisticUnchoke,
+                                            'S' => TorrentsPeersReply.Types.PeerFlags.Snubbed,
+                                            'I' => TorrentsPeersReply.Types.PeerFlags.Incoming,
+                                            'H' => TorrentsPeersReply.Types.PeerFlags.FromDht,
+                                            'X' => TorrentsPeersReply.Types.PeerFlags.FromPex,
+                                            'L' => TorrentsPeersReply.Types.PeerFlags.FromLsd,
+                                            'E' => TorrentsPeersReply.Types.PeerFlags.Encrypted,
+                                            'e' => TorrentsPeersReply.Types.PeerFlags.Obfuscated,
+                                            'P' => TorrentsPeersReply.Types.PeerFlags.Utp,
+                                            'h' => TorrentsPeersReply.Types.PeerFlags.Holepunch,
                                             _ => 0
-                                            // TODO: others that do not map...
                                         };
                                     }
 
@@ -536,8 +546,6 @@ namespace RTSharp.Daemon.Services.qbittorrent
 
                                     if (flagArr.Any())
                                         flags = flagArr.Aggregate((a, b) => a | b);
-
-                                    flags |= i.Value.Relevance == 0 ? TorrentsPeersReply.Types.PeerFlags.UUnwanted : 0;
 
                                     return new TorrentsPeersReply.Types.Peer {
                                         PeerID = Encoding.UTF8.GetBytes(i.Key).ToByteString(),

@@ -1,7 +1,5 @@
 ﻿using Google.Protobuf.WellKnownTypes;
 
-using System.Net;
-
 using Transmission.Net.Api.Entity;
 
 namespace RTSharp.Daemon.Services.transmission;
@@ -122,66 +120,6 @@ public class TorrentMapper
             DownloadedPieces = (ulong)(In.BytesCompleted!.Value / PieceSize),
             DownloadStrategy = Shared.Abstractions.File.DOWNLOAD_STRATEGY.NA,
             Priority = Shared.Abstractions.File.PRIORITY.NA
-        };
-    }
-
-    public static Shared.Abstractions.Peer MapFromExternal(global::Transmission.Net.Core.Entity.Torrent.ITorrentPeers In, ulong PeerDLSpeed)
-    {
-        Shared.Abstractions.Peer.PEER_FLAGS flag(char In)
-        {
-            // ???????????????????????????????????????????????????????????????????
-            switch (In) {
-                case 'O':
-                    // Optimistic unchoke
-                    return Shared.Abstractions.Peer.PEER_FLAGS.S_SNUBBED;
-                case 'D':
-                    // Downloading from this peer
-                    break;
-                case 'd':
-                    // We would download from this peer if they would let us
-                    return Shared.Abstractions.Peer.PEER_FLAGS.P_PREFERRED;
-                case 'U':
-                    // Uploading to peer
-                    break;
-                case 'u':
-                    // We would upload to this peer if they asked
-                    return Shared.Abstractions.Peer.PEER_FLAGS.P_PREFERRED;
-                case 'K':
-                    // Peer has unchoked us, but we're not interested
-                    break;
-                case '?':
-                    // We unchoked this peer, but they're not interested
-                    break;
-                case 'E':
-                    // Encrypted connection
-                    return Shared.Abstractions.Peer.PEER_FLAGS.E_ENCRYPTED;
-                case 'X':
-                    // Peer was found through Peer Exchange (PEX)
-                    break;
-                case 'H':
-                    // Peer was found through DHT
-                    break;
-                case 'I':
-                    // Peer is an incoming connection
-                    return Shared.Abstractions.Peer.PEER_FLAGS.I_INCOMING;
-                case 'T':
-                    // Peer is connected over µTP
-                    break;
-            }
-            return 0;
-        }
-
-        return new Shared.Abstractions.Peer {
-            PeerId = In.Address!,
-            IPPort = new IPEndPoint(IPAddress.Parse(In.Address!), In.Port!.Value!),
-            Client = In.ClientName!,
-            DLSpeed = (ulong)In.RateToClient!,
-            Done = (float)In.Progress! * 100,
-            Flags = In.FlagStr!.Select(flag).Aggregate((a, b) => a | b),
-            UPSpeed = (ulong)In.RateToPeer!,
-            Downloaded = (ulong)(In.BytesToClient ?? 0),
-            Uploaded = (ulong)(In.BytesToPeer ?? 0),
-            PeerDLSpeed = PeerDLSpeed
         };
     }
 }

@@ -4,8 +4,10 @@ using Avalonia.Threading;
 using RTSharp.Models;
 using RTSharp.Plugin;
 using RTSharp.Shared.Abstractions;
+using RTSharp.Shared.Utils;
 
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
@@ -270,8 +272,6 @@ public sealed class TorrentStore
             return;
         }
 
-        List<Models.Torrent>? pendingMoves = null;
-
         Visible.BeginBatch(); {
             var removed = (List<Models.Torrent>)changes.Removed;
 
@@ -299,22 +299,83 @@ public sealed class TorrentStore
 
             // Add to visible if refreshed item now passed the filter
             foreach (var t in changes.Refreshed) {
-                if (t.VisibleIndex < 0) {
-                    if (FxFilter(t))
-                        AddVisible(t);
-                } else
-                    (pendingMoves ??= []).Add(t);
+                if (t.VisibleIndex < 0 && FxFilter(t))
+                    AddVisible(t);
             }
         } Visible.EndBatch();
 
-        if (pendingMoves != null && HasSort) {
-            foreach (var t in pendingMoves) {
-                var idx = t.VisibleIndex;
+        if (!HasSort)
+            return;
 
-                var newIdx = Visible.BinarySearchSkipping(t, idx, SortComparer);
-                if (newIdx != idx)
-                    Visible.Move(idx, newIdx);
+        /*
+         * Added and refreshed torrents out of place. They are marked as changed and then sorted
+         * amongst themselves
+         */
+        var count = Visible.Count;
+        var rented = ArrayPool<int>.Shared.Rent(count * 2);
+        var changed = ArrayPool<Models.Torrent>.Shared.Rent(changes.Added.Count + changes.Refreshed.Count);
+        try {
+            Span<int> buffer = rented;
+
+            // Marks changed torrents with 1 until every index is given its rank
+            var ranks = buffer[..count];
+            ranks.Clear();
+            var changedCount = 0;
+            ReadOnlySpan<IReadOnlyList<Models.Torrent>> touched = [changes.Added, changes.Refreshed];
+            foreach (var list in touched) {
+                foreach (var t in list) {
+                    if (t.VisibleIndex >= 0 && ranks[t.VisibleIndex] == 0) {
+                        ranks[t.VisibleIndex] = 1;
+                        changedCount++;
+                    }
+                }
             }
+
+            if (changedCount == 0)
+                return;
+
+            var unchangedCount = count - changedCount;
+            var unchanged = buffer.Slice(count, unchangedCount);
+            var changedIndices = buffer.Slice(count + unchangedCount, changedCount);
+            for (int x = 0, u = 0, c = 0;x < count;x++) {
+                if (ranks[x] == 0)
+                    unchanged[u++] = x;
+                else {
+                    changedIndices[c] = x;
+                    changed[c++] = Visible[x];
+                }
+            }
+
+            changed.AsSpan(0, changedCount).SortStable(changedIndices, SortComparer);
+
+            // Find out target indexes
+            var from = 0;
+            for (var c = 0;c < changedCount;c++) {
+                var torrent = changed[c];
+                var index = changedIndices[c];
+
+                int lo = from, hi = unchangedCount;
+                while (lo < hi) {
+                    var mid = (lo + hi) / 2;
+                    var order = SortComparer.Compare(Visible[unchanged[mid]], torrent);
+                    if (order < 0 || order == 0 && unchanged[mid] < index)
+                        lo = mid + 1;
+                    else
+                        hi = mid;
+                }
+
+                for (;from < lo;from++)
+                    ranks[unchanged[from]] = from + c;
+                ranks[index] = lo + c;
+            }
+            for (;from < unchangedCount;from++)
+                ranks[unchanged[from]] = from + changedCount;
+
+            // Sort
+            Visible.MoveToRanks(ranks);
+        } finally {
+            ArrayPool<int>.Shared.Return(rented);
+            ArrayPool<Models.Torrent>.Shared.Return(changed, true);
         }
     }
 
@@ -380,26 +441,6 @@ public sealed class TorrentStore
         private bool InBatch;
 
         public int BinarySearch(Models.Torrent item, IComparer<Models.Torrent> comparer) => ((List<Models.Torrent>)Items).BinarySearch(item, comparer);
-
-        public int BinarySearchSkipping(Models.Torrent item, int skipIndex, IComparer<Models.Torrent> comparer)
-        {
-            var list = (List<Models.Torrent>)Items;
-
-            if (skipIndex > 0) {
-                var leftResult = list.BinarySearch(0, skipIndex, item, comparer);
-                var leftInsert = leftResult >= 0 ? leftResult : ~leftResult;
-                if (leftInsert < skipIndex) return leftInsert;
-            }
-
-            if (skipIndex < this.Count - 1) {
-                var rightStart = skipIndex + 1;
-                var rightResult = list.BinarySearch(rightStart, Count - rightStart, item, comparer);
-                var rightInsert = rightResult >= 0 ? rightResult : ~rightResult;
-                return rightInsert - 1;
-            }
-
-            return skipIndex;
-        }
 
         public void BeginBatch() => InBatch = true;
 

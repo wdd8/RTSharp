@@ -664,18 +664,19 @@ namespace RTSharp.Daemon.Services.transmission
                                     TorrentsPeersReply.Types.PeerFlags mapFlag(char Flag)
                                     {
                                         return Flag switch {
-                                            '?' => 0, // We unchoked this peer, but they're not interested
-                                            'D' => 0, // Downloading from this peer
-                                            'E' => TorrentsPeersReply.Types.PeerFlags.EEncrypted,
-                                            'H' => 0, // Peer was discovered through Distributed Hash Table (DHT)
-                                            'I' => TorrentsPeersReply.Types.PeerFlags.IIncoming,
-                                            'K' => TorrentsPeersReply.Types.PeerFlags.UUnwanted, // Peer has unchoked us, but we're not interested
-                                            'O' => 0, // Optimistic unchoke
-                                            'T' => 0, // Peer is connected via uTP
-                                            'U' => 0, // Uploading to peer
-                                            'X' => 0, // Peer was discovered through Peer Exchange (PEX)
-                                            'd' => TorrentsPeersReply.Types.PeerFlags.PPreferred, // We would download from this peer if they'd let us
-                                            'u' => TorrentsPeersReply.Types.PeerFlags.PPreferred, // We would upload to this peer if they'd ask
+                                            'D' => TorrentsPeersReply.Types.PeerFlags.Downloading,
+                                            'd' => TorrentsPeersReply.Types.PeerFlags.InterestedChoked,
+                                            'U' => TorrentsPeersReply.Types.PeerFlags.Uploading,
+                                            'u' => TorrentsPeersReply.Types.PeerFlags.PeerInterestedChoked,
+                                            'K' => TorrentsPeersReply.Types.PeerFlags.UninterestedUnchoked,
+                                            '?' => TorrentsPeersReply.Types.PeerFlags.PeerUninterestedUnchoked,
+                                            'O' => TorrentsPeersReply.Types.PeerFlags.OptimisticUnchoke,
+                                            'I' => TorrentsPeersReply.Types.PeerFlags.Incoming,
+                                            'H' => TorrentsPeersReply.Types.PeerFlags.FromDht,
+                                            'X' => TorrentsPeersReply.Types.PeerFlags.FromPex,
+                                            'E' => TorrentsPeersReply.Types.PeerFlags.Encrypted,
+                                            'T' => TorrentsPeersReply.Types.PeerFlags.Utp,
+                                            'h' => TorrentsPeersReply.Types.PeerFlags.Holepunch,
                                             _ => 0
                                         };
                                     }

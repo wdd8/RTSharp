@@ -2,7 +2,7 @@
 <html>
 <head>
    <title>Peers tab</title>
-   <meta name="keywords" content="Peers tab,Origin,Country flag,Add peer,Ban peer,Whois,RDAP">
+   <meta name="keywords" content="Peers tab,Peer flags,Choking,Interested,Optimistic unchoke,Snubbed,Origin,Country flag,Add peer,Ban peer,Whois,RDAP">
    <link rel="stylesheet" type="text/css" href="help.css">
 </head>
 <body bgcolor="#FFFFFF">
@@ -13,11 +13,47 @@
 <b>Origin</b>: Name of the company that owns the network of the peer, followed by its domain in brackets<br>
 <b>IP:Port</b>: Address of the peer<br>
 <b>Client</b>: Torrent client of the peer<br>
-<b>Flags</b>: Connection flags reported by the torrent daemon<br>
+<b>Flags</b>: Connection flags reported by the torrent daemon, as letters explained below. Hover over the flags to see what each letter means<br>
 <b>Done</b>: How much of the torrent the peer has<br>
 <b>DL Speed / UP Speed</b>: Current speeds between you and the peer<br>
 <b>Downloaded / Uploaded</b>: Amount of data transferred with this peer<br>
 <b>Peer DL Speed</b>: Estimated download speed of the peer<br>
+</div>
+
+<h3>Peer flags:</h3>
+<p>The flags use the letters of most BitTorrent clients. The words "interested", "choking", "snubbed" and the others are explained in the "BitTorrent terms" chapter.</p>
+<div class="list">
+D: Downloading: you're interested and the peer unchoked you<br>
+d: You're interested, but the peer is choking you<br>
+U: Uploading: the peer is interested and you unchoked it<br>
+u: The peer is interested, but you're choking it<br>
+K: The peer unchoked you, but you're not interested<br>
+?: You unchoked the peer, but it's not interested<br>
+O: Optimistic unchoke, you unchoked this peer at random to give it a chance<br>
+S: Snubbed, the peer unchoked you but hasn't sent you anything for about a minute<br>
+I: Incoming connection, the peer connected to you<br>
+H: The peer has been found through DHT<br>
+X: The peer has been found through PEX<br>
+L: The peer has been found through local service discovery<br>
+E: All the traffic is encrypted<br>
+e: Only the handshake is encrypted, the traffic itself is not<br>
+P: µTP connection<br>
+h: NAT hole punching in effect<br>
++: Preferred peer, its address is marked "preferred" in the IP filter of rTorrent<br>
+-: Unwanted peer, its address is marked "unwanted" in the IP filter of rTorrent<br>
+</div>
+<p class="note">* rTorrent reports S, I, E, e, + and -. Transmission reports D, d, U, u, K, ?, O, I, H, X, E, P and h. qBittorrent reports D to h.</p>
+
+<h3>Reading the flags:</h3>
+<p>The first letters tell you which way the data can flow with each peer. Data comes from a peer only while it shows D, and goes to a peer only while it shows U:</p>
+<div class="list">
+- D U: You are exchanging pieces in both directions, this is the usual state of a good peer while you are downloading<br>
+- d: The peer has pieces that you need but its upload slots are taken by other peers. Uploading to it is the best way to be unchoked<br>
+- u: The peer wants your pieces but your upload slots are full. Raise the number of upload slots in the torrent daemon settings if you have upload bandwidth left<br>
+- U with no D: Typical of a peer that is downloading from you while you are seeding<br>
+- K or ?: One side has nothing that the other needs, for example two seeders or a peer that has fewer pieces than you<br>
+- S: The peer stopped sending, the torrent daemon gets the missing pieces from other peers instead<br>
+- No I on a torrent with many peers: Nobody can connect to you, check that the port of the torrent daemon is open<br>
 </div>
 
 <h3>Peer origin:</h3>

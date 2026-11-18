@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using RTSharp.Shared.Abstractions;
+using RTSharp.Shared.Utils;
 
 using Serilog;
 
@@ -14,6 +15,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
 using Peer = RTSharp.Models.Peer;
@@ -25,6 +27,8 @@ namespace RTSharp.ViewModels.TorrentListing
     {
         public ObservableCollection<Peer> Peers { get; } = new();
         public DataGridCollectionView PeersView { get; }
+        public ComparerSortingAdapterFactory SortingAdapterFactory { get; }
+        private IComparer<object>? SortComparer;
 
         [ObservableProperty]
         public partial Models.Torrent? Torrent { get; set; }
@@ -92,6 +96,26 @@ namespace RTSharp.ViewModels.TorrentListing
         public TorrentPeersViewModel()
         {
             PeersView = new DataGridCollectionView(Peers);
+            SortingAdapterFactory = new ComparerSortingAdapterFactory(comparer => {
+                SortComparer = comparer;
+                SortPeers();
+            });
+        }
+
+        public void SortPeers()
+        {
+            if (SortComparer != null)
+                Peers.Sort(SortComparer);
+        }
+
+        public void InsertPeers(List<Peer> New)
+        {
+            if (SortComparer != null) {
+                Peers.InsertSorted(CollectionsMarshal.AsSpan(New), SortComparer);
+            } else {
+                foreach (var peer in New)
+                    Peers.Add(peer);
+            }
         }
     }
 }

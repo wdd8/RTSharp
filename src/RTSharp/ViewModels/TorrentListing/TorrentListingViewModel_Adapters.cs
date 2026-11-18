@@ -1,4 +1,5 @@
-﻿using Avalonia.Controls;
+﻿using Avalonia.Collections;
+using Avalonia.Controls;
 using Avalonia.Controls.DataGridFiltering;
 using Avalonia.Controls.DataGridSorting;
 
@@ -130,6 +131,39 @@ namespace RTSharp.ViewModels.TorrentListing
         }
 
         private record CompiledComparer(Func<Torrent, Torrent, int> Compare, ListSortDirection Direction);
+    }
+
+    public class ComparerSortingAdapterFactory(Action<IComparer<object>?> FxApply) : IDataGridSortingAdapterFactory
+    {
+        public DataGridSortingAdapter Create(DataGrid grid, ISortingModel model) => new ComparerSortingAdapter(model, () => grid.ColumnDefinitions, FxApply);
+
+        private sealed class ComparerSortingAdapter(ISortingModel model, Func<IEnumerable<DataGridColumn>> columns, Action<IComparer<object>?> FxApply) : DataGridSortingAdapter(model, columns)
+        {
+            [UnconditionalSuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code", Justification = "View models preserve their item types")]
+            protected override bool TryApplyModelToView(
+                IReadOnlyList<SortingDescriptor> descriptors,
+                IReadOnlyList<SortingDescriptor> previousDescriptors,
+                out bool changed)
+            {
+                var comparers = descriptors.Select(x => x.HasComparer ?
+                    DataGridSortDescription.FromComparer(x.Comparer, x.Direction).Comparer :
+                    DataGridSortDescription.FromPath(x.PropertyPath, x.Direction, x.Culture).Comparer
+                ).ToList();
+
+                FxApply(comparers.Count == 0 ? null : Comparer<object>.Create((left, right) => {
+                    foreach (var comparer in comparers) {
+                        var result = comparer.Compare(left, right);
+                        if (result != 0)
+                            return result;
+                    }
+
+                    return 0;
+                }));
+
+                changed = true;
+                return true;
+            }
+        }
     }
 
     public class TorrentFilteringAdapterFactory : IDataGridFilteringAdapterFactory

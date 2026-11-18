@@ -33,10 +33,16 @@ namespace RTSharp.Models
         public required string Client { get; init; }
 
         /// <summary>
-        /// Peer flags
+        /// Peer flags as chars
         /// </summary>
         [ObservableProperty]
         public partial string Flags { get; set; }
+
+        /// <summary>
+        /// One description line per flag in <see cref="Flags"/>
+        /// </summary>
+        [ObservableProperty]
+        public partial string? FlagsDescription { get; set; }
         private PEER_FLAGS FlagsInternal { get; set; }
 
         /// <summary>
@@ -78,15 +84,33 @@ namespace RTSharp.Models
         public void UpdateFromPluginModel(Shared.Abstractions.Peer In)
         {
             if (In.Flags != this.FlagsInternal) {
-                this.Flags = FlagsMapper.MapConcat(In.Flags, x => x switch {
-                    PEER_FLAGS.I_INCOMING => "I",
-                    PEER_FLAGS.E_ENCRYPTED => "E",
-                    PEER_FLAGS.S_SNUBBED => "S",
-                    PEER_FLAGS.O_OBFUSCATED => "O",
-                    PEER_FLAGS.P_PREFERRED => "P",
-                    PEER_FLAGS.U_UNWANTED => "U",
-                    _ => throw new ArgumentOutOfRangeException()
-                });
+                static (string Letter, string Description) describe(PEER_FLAGS Flag) => Flag switch {
+                    PEER_FLAGS.DOWNLOADING => ("D", "Downloading: you're interested and the peer unchoked you"),
+                    PEER_FLAGS.INTERESTED_CHOKED => ("d", "You're interested, but the peer is choking you"),
+                    PEER_FLAGS.UPLOADING => ("U", "Uploading: the peer is interested and you unchoked it"),
+                    PEER_FLAGS.PEER_INTERESTED_CHOKED => ("u", "The peer is interested, but you're choking it"),
+                    PEER_FLAGS.UNINTERESTED_UNCHOKED => ("K", "The peer unchoked you, but you're not interested"),
+                    PEER_FLAGS.PEER_UNINTERESTED_UNCHOKED => ("?", "You unchoked the peer, but it's not interested"),
+                    PEER_FLAGS.OPTIMISTIC_UNCHOKE => ("O", "Optimistic unchoke"),
+                    PEER_FLAGS.SNUBBED => ("S", "Snubbed, the peer hasn't sent anything for a while"),
+                    PEER_FLAGS.INCOMING => ("I", "Incoming connection"),
+                    PEER_FLAGS.FROM_DHT => ("H", "Peer from DHT"),
+                    PEER_FLAGS.FROM_PEX => ("X", "Peer from PEX"),
+                    PEER_FLAGS.FROM_LSD => ("L", "Peer from local service discovery"),
+                    PEER_FLAGS.ENCRYPTED => ("E", "Encrypted traffic"),
+                    PEER_FLAGS.OBFUSCATED => ("e", "Encrypted handshake, the traffic itself is not encrypted"),
+                    PEER_FLAGS.UTP => ("P", "µTP connection"),
+                    PEER_FLAGS.HOLEPUNCH => ("h", "NAT hole punching"),
+                    PEER_FLAGS.PREFERRED => ("+", "Preferred peer"),
+                    PEER_FLAGS.UNWANTED => ("-", "Unwanted peer"),
+                    _ => throw new ArgumentOutOfRangeException(nameof(Flag), Flag, null)
+                };
+
+                this.Flags = FlagsMapper.MapConcat(In.Flags, x => describe(x).Letter, " ");
+                this.FlagsDescription = In.Flags == 0 ? null : FlagsMapper.MapConcat(In.Flags, x => {
+                    var (letter, description) = describe(x);
+                    return letter + " = " + description;
+                }, "\n");
                 this.FlagsInternal = In.Flags;
             }
 

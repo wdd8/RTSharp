@@ -625,12 +625,14 @@ namespace RTSharp.Daemon.Services.rtorrent
                         PeerDLSpeed = XMLUtils.GetValue<ulong>(ref result)
                     };
 
-                    peer.Flags |= XMLUtils.GetValue<bool>(ref result) ? TorrentsPeersReply.Types.PeerFlags.IIncoming : 0;
-                    peer.Flags |= XMLUtils.GetValue<bool>(ref result) ? TorrentsPeersReply.Types.PeerFlags.EEncrypted : 0;
-                    peer.Flags |= XMLUtils.GetValue<bool>(ref result) ? TorrentsPeersReply.Types.PeerFlags.SSnubbed : 0;
-                    peer.Flags |= XMLUtils.GetValue<bool>(ref result) ? TorrentsPeersReply.Types.PeerFlags.OObfuscated : 0;
-                    peer.Flags |= XMLUtils.GetValue<bool>(ref result) ? TorrentsPeersReply.Types.PeerFlags.PPreferred : 0;
-                    peer.Flags |= XMLUtils.GetValue<bool>(ref result) ? TorrentsPeersReply.Types.PeerFlags.UUnwanted : 0;
+                    peer.Flags |= XMLUtils.GetValue<bool>(ref result) ? TorrentsPeersReply.Types.PeerFlags.Incoming : 0;
+                    var encrypted = XMLUtils.GetValue<bool>(ref result);
+                    peer.Flags |= encrypted ? TorrentsPeersReply.Types.PeerFlags.Encrypted : 0;
+                    peer.Flags |= XMLUtils.GetValue<bool>(ref result) ? TorrentsPeersReply.Types.PeerFlags.Snubbed : 0;
+                    // Obfuscated only means only the handshake was encrypted
+                    peer.Flags |= XMLUtils.GetValue<bool>(ref result) && !encrypted ? TorrentsPeersReply.Types.PeerFlags.Obfuscated : 0;
+                    peer.Flags |= XMLUtils.GetValue<bool>(ref result) ? TorrentsPeersReply.Types.PeerFlags.Preferred : 0;
+                    peer.Flags |= XMLUtils.GetValue<bool>(ref result) ? TorrentsPeersReply.Types.PeerFlags.Unwanted : 0;
 
                     var strIp = XMLUtils.GetValue<string>(ref result);
 

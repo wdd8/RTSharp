@@ -130,13 +130,25 @@ message TorrentsPeersReply {
     enum PeerFlags {
         option allow_alias = true;
         PeerFlags_NA = 0x00;
-        PeerFlags_I_INCOMING = 0x01;
-        PeerFlags_E_ENCRYPTED = 0x02;
-        PeerFlags_S_SNUBBED = 0x04;
-        PeerFlags_O_OBFUSCATED = 0x08;
-        PeerFlags_P_PREFERRED = 0x10;
-        PeerFlags_U_UNWANTED = 0x20;
-        PeerFlags_MAX = 0x20;
+        PeerFlags_DOWNLOADING = 0x01;
+        PeerFlags_INTERESTED_CHOKED = 0x02;
+        PeerFlags_UPLOADING = 0x04;
+        PeerFlags_PEER_INTERESTED_CHOKED = 0x08;
+        PeerFlags_UNINTERESTED_UNCHOKED = 0x10;
+        PeerFlags_PEER_UNINTERESTED_UNCHOKED = 0x20;
+        PeerFlags_OPTIMISTIC_UNCHOKE = 0x40;
+        PeerFlags_SNUBBED = 0x80;
+        PeerFlags_INCOMING = 0x100;
+        PeerFlags_FROM_DHT = 0x200;
+        PeerFlags_FROM_PEX = 0x400;
+        PeerFlags_FROM_LSD = 0x800;
+        PeerFlags_ENCRYPTED = 0x1000;
+        PeerFlags_OBFUSCATED = 0x2000;
+        PeerFlags_UTP = 0x4000;
+        PeerFlags_HOLEPUNCH = 0x8000;
+        PeerFlags_PREFERRED = 0x10000;
+        PeerFlags_UNWANTED = 0x20000;
+        PeerFlags_MAX = 0x20000;
     }
 
     message Peer {

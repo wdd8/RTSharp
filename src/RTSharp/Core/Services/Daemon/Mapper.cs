@@ -168,12 +168,24 @@ public static class Mapper
     public static Shared.Abstractions.Peer.PEER_FLAGS MapFromProto(RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags In)
     {
         return FlagsMapper.Map(In, x => x switch {
-            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.IIncoming => Shared.Abstractions.Peer.PEER_FLAGS.I_INCOMING,
-            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.EEncrypted => Shared.Abstractions.Peer.PEER_FLAGS.E_ENCRYPTED,
-            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.SSnubbed => Shared.Abstractions.Peer.PEER_FLAGS.S_SNUBBED,
-            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.OObfuscated => Shared.Abstractions.Peer.PEER_FLAGS.O_OBFUSCATED,
-            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.PPreferred => Shared.Abstractions.Peer.PEER_FLAGS.P_PREFERRED,
-            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.UUnwanted => Shared.Abstractions.Peer.PEER_FLAGS.U_UNWANTED,
+            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.Downloading => Shared.Abstractions.Peer.PEER_FLAGS.DOWNLOADING,
+            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.InterestedChoked => Shared.Abstractions.Peer.PEER_FLAGS.INTERESTED_CHOKED,
+            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.Uploading => Shared.Abstractions.Peer.PEER_FLAGS.UPLOADING,
+            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.PeerInterestedChoked => Shared.Abstractions.Peer.PEER_FLAGS.PEER_INTERESTED_CHOKED,
+            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.UninterestedUnchoked => Shared.Abstractions.Peer.PEER_FLAGS.UNINTERESTED_UNCHOKED,
+            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.PeerUninterestedUnchoked => Shared.Abstractions.Peer.PEER_FLAGS.PEER_UNINTERESTED_UNCHOKED,
+            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.OptimisticUnchoke => Shared.Abstractions.Peer.PEER_FLAGS.OPTIMISTIC_UNCHOKE,
+            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.Snubbed => Shared.Abstractions.Peer.PEER_FLAGS.SNUBBED,
+            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.Incoming => Shared.Abstractions.Peer.PEER_FLAGS.INCOMING,
+            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.FromDht => Shared.Abstractions.Peer.PEER_FLAGS.FROM_DHT,
+            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.FromPex => Shared.Abstractions.Peer.PEER_FLAGS.FROM_PEX,
+            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.FromLsd => Shared.Abstractions.Peer.PEER_FLAGS.FROM_LSD,
+            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.Encrypted => Shared.Abstractions.Peer.PEER_FLAGS.ENCRYPTED,
+            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.Obfuscated => Shared.Abstractions.Peer.PEER_FLAGS.OBFUSCATED,
+            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.Utp => Shared.Abstractions.Peer.PEER_FLAGS.UTP,
+            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.Holepunch => Shared.Abstractions.Peer.PEER_FLAGS.HOLEPUNCH,
+            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.Preferred => Shared.Abstractions.Peer.PEER_FLAGS.PREFERRED,
+            RTSharp.Daemon.Protocols.DataProvider.TorrentsPeersReply.Types.PeerFlags.Unwanted => Shared.Abstractions.Peer.PEER_FLAGS.UNWANTED,
             _ => throw new ArgumentOutOfRangeException(nameof(In), In, null)
         });
     }

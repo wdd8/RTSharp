@@ -96,31 +96,35 @@ namespace RTSharp.ViewModels.TorrentListing
                         TrackersViewModel.Trackers.Clear();
                     }
 
-                    var existing = TrackersViewModel.Trackers.ToDictionary(x => x.Uri);
                     var @new = new HashSet<string>(trackers.Count);
-
-                    foreach (var newTracker in trackers) {
+                    foreach (var newTracker in trackers)
                         @new.Add(newTracker.Uri);
 
+                    // Remove first
+                    var list = TrackersViewModel.Trackers;
+                    for (var x = list.Count - 1;x >= 0;x--) {
+                        if (!@new.Contains(list[x].Uri))
+                            list.RemoveAt(x);
+                    }
+
+                    var existing = list.ToDictionary(x => x.Uri);
+                    var added = new List<Models.Tracker>();
+                    foreach (var newTracker in trackers) {
                         if (existing.TryGetValue(newTracker.Uri, out var oldTracker)) {
                             // Update
                             oldTracker.UpdateFromPluginModel(newTracker);
                         } else {
                             // Add
                             var tracker = Models.Tracker.FromPluginModel(newTracker, trackerDb.GetTrackerInfo(UriUtils.GetDomainForTracker(newTracker.Uri))?.Name);
-                            TrackersViewModel.Trackers.Add(tracker);
+                            added.Add(tracker);
                             TrackerInfoFetches.Writer.TryWrite(tracker);
                         }
                     }
 
-                    foreach (var oldTracker in TrackersViewModel.Trackers.ToArray()) {
-                        if (!@new.Contains(oldTracker.Uri)) {
-                            // Remove
-                            TrackersViewModel.Trackers.Remove(oldTracker);
-                        }
-                    }
-
-                    TrackersViewModel.TrackersView.Refresh();
+                    // Sort existing
+                    TrackersViewModel.SortTrackers();
+                    // Insert into correct places
+                    TrackersViewModel.InsertTrackers(added);
 
                     lastFetchedFor = fetchedFor;
                 }

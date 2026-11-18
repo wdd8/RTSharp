@@ -5,7 +5,8 @@
     { "title": "Introduction", "children": [
       { "title": "What is RT#?", "file": "welcometopic.htm" },
       { "title": "Main features", "file": "mainfeatures.htm" },
-      { "title": "Torrent daemons", "file": "daemons.htm" }
+      { "title": "Torrent daemons", "file": "daemons.htm" },
+      { "title": "BitTorrent terms", "file": "bittorrent.htm" }
     ] },
     { "title": "Quick Start", "children": [
       { "title": "Software installation", "file": "installation.htm" },
@@ -74,7 +75,7 @@
       "summary": "BitTorrent daemon GUI",
       "synopsis": "rtsharp",
       "topics": [
-        "welcometopic.htm", "mainfeatures.htm", "daemons.htm",
+        "welcometopic.htm", "mainfeatures.htm", "daemons.htm", "bittorrent.htm",
         "installation.htm", "mainscreen.htm", "servers.htm", "dataproviders.htm", "addtorrent.htm",
         "listing.htm", "torrentactions.htm", "labels.htm", "movedir.htm", "duplicate.htm", "tabgeneral.htm", "tabfiles.htm", "tabpeers.htm", "tabtrackers.htm",
         "dppane.htm", "actionqueue.htm", "logs.htm", "statistics.htm",

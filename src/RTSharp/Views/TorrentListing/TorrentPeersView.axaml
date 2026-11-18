@@ -56,7 +56,15 @@
 
             <DataGridTextColumn Header="IP:Port" ColumnKey="IPPort" x:DataType="models:Peer" Binding="{Binding IPPortDisplay, Mode=OneWay}" SortMemberPath="IPPortDisplay" />
             <DataGridTextColumn Header="Client" ColumnKey="Client" x:DataType="models:Peer" Binding="{Binding Client, Mode=OneWay}" SortMemberPath="Client" />
-            <DataGridTextColumn Header="Flags" ColumnKey="Flags" x:DataType="models:Peer" Binding="{Binding Flags, Mode=OneWay}" SortMemberPath="Flags" />
+            <DataGridTemplateColumn Header="Flags" ColumnKey="Flags" SortMemberPath="Flags">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate x:DataType="models:Peer">
+                        <Border ToolTip.Tip="{Binding FlagsDescription, Mode=OneWay}">
+                            <TextBlock Text="{Binding Flags, Mode=OneWay}" Margin="{DynamicResource DataGridCellTextBlockMargin}" VerticalAlignment="Center" />
+                        </Border>
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
             <DataGridTemplateColumn Header="Done" ColumnKey="Done" SortMemberPath="Done">
                 <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate x:DataType="models:Peer">

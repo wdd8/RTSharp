@@ -14,6 +14,8 @@ public partial class TorrentPeersView : VmUserControl<TorrentPeersViewModel>
     {
         InitializeComponent();
         MainGrid.PointerPressed += EvGridPointerPressedClearSelection;
+
+        BindViewModelActions(vm => MainGrid.SortingAdapterFactory = vm.SortingAdapterFactory);
     }
 
     private void EvGridPointerPressedClearSelection(object? sender, PointerPressedEventArgs e)

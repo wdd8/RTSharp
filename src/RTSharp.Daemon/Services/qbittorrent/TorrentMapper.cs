@@ -266,41 +266,4 @@ public class TorrentMapper
             DownloadStrategy = Shared.Abstractions.File.DOWNLOAD_STRATEGY.NORMAL // TODO: should be available from qbit?
         };
     }
-
-    public static Shared.Abstractions.Peer MapFromExternal(string PeerId, QBittorrent.Client.PeerPartialInfo In, ulong PeerDLSpeed)
-    {
-        Shared.Abstractions.Peer.PEER_FLAGS mapFlag(char Flag)
-        {
-            return Flag switch {
-                'I' => Shared.Abstractions.Peer.PEER_FLAGS.I_INCOMING,
-                'E' => Shared.Abstractions.Peer.PEER_FLAGS.E_ENCRYPTED,
-                '?' => Shared.Abstractions.Peer.PEER_FLAGS.S_SNUBBED, // ???
-                'u' => Shared.Abstractions.Peer.PEER_FLAGS.S_SNUBBED, // ???
-                'S' => Shared.Abstractions.Peer.PEER_FLAGS.S_SNUBBED, // ???
-                _ => 0
-                // TODO: others that do not map...
-            };
-        }
-
-        var flagArr = In.Flags.Where(x => !Char.IsWhiteSpace(x)).Select(mapFlag);
-        Shared.Abstractions.Peer.PEER_FLAGS flags = 0;
-
-        if (flagArr.Any())
-            flags = flagArr.Aggregate((a, b) => a | b);
-
-        flags |= In.Relevance == 0 ? Shared.Abstractions.Peer.PEER_FLAGS.U_UNWANTED : 0;
-
-        return new Shared.Abstractions.Peer {
-            PeerId = PeerId,
-            IPPort = new System.Net.IPEndPoint(In.Address, In.Port ?? 0),
-            Client = In.Client,
-            Flags = flags,
-            Done = (float)(In.Progress * 100 ?? 0),
-            Downloaded = (ulong)(In.Downloaded ?? 0),
-            Uploaded = (ulong)(In.Uploaded ?? 0),
-            DLSpeed = (ulong)(In.DownloadSpeed ?? 0),
-            UPSpeed = (ulong)(In.UploadSpeed ?? 0),
-            PeerDLSpeed = PeerDLSpeed
-        };
-    }
 }
