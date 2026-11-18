@@ -33,6 +33,10 @@ namespace RTSharp.ViewModels.TorrentListing
         [ObservableProperty]
         public partial Models.Torrent? Torrent { get; set; }
 
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(BanPeerCommand))]
+        public partial Peer? SelectedItem { get; set; }
+
         static readonly FrozenDictionary<string, Func<DataProviderPeerCapabilities, bool>> StrToCap = new Dictionary<string, Func<DataProviderPeerCapabilities, bool>>() {
             { "Add peers", x => x.AddPeer },
             { "Ban peer", x => x.BanPeer}
@@ -67,7 +71,7 @@ namespace RTSharp.ViewModels.TorrentListing
             }
         }
 
-        public bool CanExecuteBanPeer() => CanExecuteAction("Ban peer");
+        public bool CanExecuteBanPeer() => SelectedItem != null && CanExecuteAction("Ban peer");
         [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanExecuteBanPeer))]
         public async Task BanPeer(IList Input)
         {

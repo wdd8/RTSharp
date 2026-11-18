@@ -20,6 +20,7 @@
 
     <DataGrid Name="MainGrid"
                   ItemsSource="{Binding PeersView}"
+                  SelectedItem="{Binding SelectedItem}"
                   CanUserReorderColumns="True"
                   CanUserResizeColumns="True"
                   CanUserSortColumns="True"
