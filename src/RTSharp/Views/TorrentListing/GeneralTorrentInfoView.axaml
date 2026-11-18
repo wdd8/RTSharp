@@ -52,19 +52,23 @@
                             </Grid>
                         </GroupBox>
                         <GroupBox Header="Torrent info">
-                            <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="*,*">
-                                <views:TextBlockWithLabel Grid.Row="0" Grid.Column="0" Label="Remote path:" Text="{Binding RemotePath}" />
-                                <views:TextBlockWithLabel Grid.Row="1" Grid.Column="0" Label="Created on:" Text="{Binding CreatedOnDateDisplay}" />
-                                <views:TextBlockWithLabel Grid.Row="2" Grid.Column="0" Label="Added on:" Text="{Binding AddedOnDateDisplay}" />
-                                <views:TextBlockWithLabel Grid.Row="3" Grid.Column="0" Label="Info hash:" Text="{Binding Hash, Converter={StaticResource ToHexStringConverter}}">
-                                    <views:TextBlockWithLabel.ContextMenu>
-                                        <ContextMenu>
-                                            <MenuItem Header="_Copy" Click="CopyHash_Click" />
-                                        </ContextMenu>
-                                    </views:TextBlockWithLabel.ContextMenu>
-                                </views:TextBlockWithLabel>
-                                <views:TextBlockWithLabel Grid.Row="0" Grid.Column="1" Label="Comment:" Text="{Binding Comment}" />
-                                <views:TextBlockWithLabel Grid.Row="1" Grid.Column="1" Label="Status:" Text="{Binding StatusMsg}" />
+                            <Grid ColumnDefinitions="*,*">
+                                <StackPanel Grid.Column="0">
+                                    <views:TextBlockWithLabel Label="Remote path:" Text="{Binding RemotePath}" />
+                                    <views:TextBlockWithLabel Label="Created on:" Text="{Binding CreatedOnDateDisplay}" />
+                                    <views:TextBlockWithLabel Label="Added on:" Text="{Binding AddedOnDateDisplay}" />
+                                    <views:TextBlockWithLabel Label="Info hash:" Text="{Binding Hash, Converter={StaticResource ToHexStringConverter}}">
+                                        <views:TextBlockWithLabel.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Header="_Copy" Click="CopyHash_Click" />
+                                            </ContextMenu>
+                                        </views:TextBlockWithLabel.ContextMenu>
+                                    </views:TextBlockWithLabel>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <views:TextBlockWithLabel Label="Comment:" Text="{Binding Comment}" />
+                                    <views:TextBlockWithLabel Label="Status:" Text="{Binding StatusMsg}" />
+                                </StackPanel>
                             </Grid>
                         </GroupBox>
                     </StackPanel>
