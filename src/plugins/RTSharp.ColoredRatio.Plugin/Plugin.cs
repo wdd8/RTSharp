@@ -31,9 +31,9 @@ public class Plugin : BasePlugin<PluginConfigContainer<PluginInstanceConfig>>
 
     IDisposable Hook;
 
-    static readonly Dictionary<int, SolidColorBrush> BrushCache = [];
+    static readonly Dictionary<int, ISolidColorBrush> BrushCache = [];
 
-    static SolidColorBrush GetBrush(double ratio)
+    static ISolidColorBrush GetBrush(double ratio)
     {
         var clamped = (int)Math.Round(ratio * 100);
         if (BrushCache.TryGetValue(clamped, out var cached))
@@ -42,12 +42,10 @@ public class Plugin : BasePlugin<PluginConfigContainer<PluginInstanceConfig>>
         Color color;
         if (ratio < 1)
             color = Color.FromRgb((byte)(255 - (int)(ratio / 1 * 100)), 0, 0);
-        else if (ratio >= 1 && ratio <= 5)
-            color = Color.FromRgb(0, (byte)(100 + (int)((ratio - 1) / 4 * 155)), 0);
-        else if (ratio > 5 && ratio <= 25)
-            color = Color.FromRgb((byte)(255 - (int)((ratio - 5) / 20 * 245)), 0, (byte)(255 - (int)((ratio - 5) / 25 * 245)));
-        else if (ratio == Double.MaxValue)
-            color = Color.FromRgb(0, 0, 0);
+        else if (Double.IsInfinity(ratio))
+            return Brushes.Black;
+        else if (ratio >= 1)
+            color = Color.FromRgb(0, (byte)Math.Min(255, 100 + (int)((ratio - 1) / 4 * 155)), 0);
         else
             color = Color.FromRgb(255, 255, 255);
 
@@ -67,10 +65,6 @@ public class Plugin : BasePlugin<PluginConfigContainer<PluginInstanceConfig>>
             var brush = GetBrush(ratio);
             if (cell.Foreground != brush)
                 cell.Foreground = brush;
-
-            var background = ratio > 5 ? Brushes.Black : null;
-            if (cell.Background != background)
-                cell.Background = background;
         });
     }
 
