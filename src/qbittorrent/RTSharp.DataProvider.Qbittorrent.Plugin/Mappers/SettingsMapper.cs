@@ -6,7 +6,7 @@ public static class SettingsMapper
 {
     public static readonly string[] BittorrentProtocolOptions = ["TCP and μTP", "TCP", "μTP"];
     public static readonly string[] EncryptionOptions = ["Allow encryption", "Require encryption", "Disable encryption"];
-    public static readonly string[] ProxyTypeOptions = ["(None)", "HTTP", "SOCKS5", "HTTP (auth)", "SOCKS5 (auth)", "SOCKS4"];
+    public static readonly string[] ProxyTypeOptions = ["(None)", "SOCKS4", "SOCKS5", "HTTP"];
     public static readonly string[] MaxRatioActionOptions = ["Stop torrent", "Remove torrent", "Remove torrent and its files", "Enable super seeding for torrent"];
     public static readonly string[] SchedulerDaysOptions = ["Every day", "Weekday", "Weekend", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
     public static readonly string[] UploadSlotsChokingAlgorithmOptions = ["Fixed slots", "Upload rate based"];
@@ -114,11 +114,9 @@ public static class SettingsMapper
         ret.Connection.MaxUploadsPerTorrentEnabled = p.MaxUploadsPerTorrent is > 0;
         ret.Connection.MaxUploadsPerTorrent = p.MaxUploadsPerTorrent is > 0 ? p.MaxUploadsPerTorrent : 100;
         ret.Connection.ProxyType = p.ProxyType switch {
-            QBittorrentProxyType.Http => ProxyTypeOptions[1],
+            QBittorrentProxyType.Socks4 => ProxyTypeOptions[1],
             QBittorrentProxyType.Socks5 => ProxyTypeOptions[2],
-            QBittorrentProxyType.HttpAuth => ProxyTypeOptions[3],
-            QBittorrentProxyType.Socks5Auth => ProxyTypeOptions[4],
-            QBittorrentProxyType.Socks4 => ProxyTypeOptions[5],
+            QBittorrentProxyType.Http => ProxyTypeOptions[3],
             _ => ProxyTypeOptions[0]
         };
         ret.Connection.ProxyAddress = p.ProxyAddress;
@@ -404,11 +402,9 @@ public static class SettingsMapper
             MaxUploads = s.Connection.MaxUploadsEnabled ? s.Connection.MaxUploads : -1,
             MaxUploadsPerTorrent = s.Connection.MaxUploadsPerTorrentEnabled ? s.Connection.MaxUploadsPerTorrent : -1,
             ProxyType = s.Connection.ProxyType switch {
-                var x when x == ProxyTypeOptions[1] => QBittorrentProxyType.Http,
+                var x when x == ProxyTypeOptions[1] => QBittorrentProxyType.Socks4,
                 var x when x == ProxyTypeOptions[2] => QBittorrentProxyType.Socks5,
-                var x when x == ProxyTypeOptions[3] => QBittorrentProxyType.HttpAuth,
-                var x when x == ProxyTypeOptions[4] => QBittorrentProxyType.Socks5Auth,
-                var x when x == ProxyTypeOptions[5] => QBittorrentProxyType.Socks4,
+                var x when x == ProxyTypeOptions[3] => QBittorrentProxyType.Http,
                 _ => QBittorrentProxyType.None
             },
             ProxyAddress = s.Connection.ProxyAddress,

@@ -1101,7 +1101,7 @@ namespace QBittorrent.Client
             {
                 DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
             };
-            options.Converters.Insert(0, new ProxyTypeConverter(await GetApiVersionAsync(token).ConfigureAwait(false)));
+            options.Converters.Insert(0, new ProxyTypeConverter(await GetApiVersionAsync(token).ConfigureAwait(false), preferences.ProxyAuthenticationEnabled == true));
             var json = JsonSerializer.Serialize(preferences, options);
 
             await PostAsync(p => p.SetPreferences(json), token);

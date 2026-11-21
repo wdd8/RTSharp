@@ -48,9 +48,7 @@ enum QBittorrentProxyType {
     QBittorrentProxyType_NONE = 0;
     QBittorrentProxyType_HTTP = 1;
     QBittorrentProxyType_SOCKS5 = 2;
-    QBittorrentProxyType_HTTP_AUTH = 3;
-    QBittorrentProxyType_SOCKS5_AUTH = 4;
-    QBittorrentProxyType_SOCKS4 = 5;
+    QBittorrentProxyType_SOCKS4 = 3;
 }
 
 enum QBittorrentMaxRatioAction {

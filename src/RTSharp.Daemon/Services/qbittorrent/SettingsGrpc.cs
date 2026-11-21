@@ -139,17 +139,16 @@ public class SettingsGrpc
             MaxUploads = p.MaxUploads,
             MaxUploadsPerTorrent = p.MaxUploadsPerTorrent,
             ProxyType = p.ProxyType switch {
-                QBittorrent.Client.ProxyType.Http => QBittorrentProxyType.Http,
-                QBittorrent.Client.ProxyType.Socks5 => QBittorrentProxyType.Socks5,
-                QBittorrent.Client.ProxyType.HttpAuth => QBittorrentProxyType.HttpAuth,
-                QBittorrent.Client.ProxyType.Socks5Auth => QBittorrentProxyType.Socks5Auth,
+                QBittorrent.Client.ProxyType.Http or QBittorrent.Client.ProxyType.HttpAuth => QBittorrentProxyType.Http,
+                QBittorrent.Client.ProxyType.Socks5 or QBittorrent.Client.ProxyType.Socks5Auth => QBittorrentProxyType.Socks5,
                 QBittorrent.Client.ProxyType.Socks4 => QBittorrentProxyType.Socks4,
                 _ => QBittorrentProxyType.None
             },
             ProxyAddress = p.ProxyAddress,
             ProxyPort = p.ProxyPort,
             ProxyHostnameLookup = p.ProxyHostnameLookup,
-            ProxyAuthenticationEnabled = p.ProxyType != ProxyType.None,
+            // Before API v2.9 the proxy type carries authentication
+            ProxyAuthenticationEnabled = p.ProxyAuthenticationEnabled == true || p.ProxyType is QBittorrent.Client.ProxyType.HttpAuth or QBittorrent.Client.ProxyType.Socks5Auth,
             ProxyUsername = p.ProxyUsername,
             ProxyPassword = p.ProxyPassword,
             ProxyBittorrent = p.ProxyBittorrent,
@@ -425,17 +424,13 @@ public class SettingsGrpc
             ProxyType = r.ProxyType switch {
                 QBittorrentProxyType.Http => QBittorrent.Client.ProxyType.Http,
                 QBittorrentProxyType.Socks5 => QBittorrent.Client.ProxyType.Socks5,
-                QBittorrentProxyType.HttpAuth => QBittorrent.Client.ProxyType.HttpAuth,
-                QBittorrentProxyType.Socks5Auth => QBittorrent.Client.ProxyType.Socks5Auth,
                 QBittorrentProxyType.Socks4 => QBittorrent.Client.ProxyType.Socks4,
                 _ => QBittorrent.Client.ProxyType.None
             },
             ProxyAddress = r.ProxyAddress,
             ProxyPort = r.ProxyPort,
             ProxyHostnameLookup = r.ProxyHostnameLookup,
-#pragma warning disable CS0618 // Type or member is obsolete
             ProxyAuthenticationEnabled = r.ProxyAuthenticationEnabled,
-#pragma warning restore CS0618 // Type or member is obsolete
             ProxyUsername = r.ProxyUsername,
             ProxyPassword = r.ProxyPassword,
             ProxyBittorrent = r.ProxyBittorrent,

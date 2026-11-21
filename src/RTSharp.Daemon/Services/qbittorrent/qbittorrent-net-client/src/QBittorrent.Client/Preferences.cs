@@ -408,9 +408,9 @@ namespace QBittorrent.Client
 
         /// <summary>
         /// True if proxy requires authentication; doesn't apply to SOCKS4 proxies.
+        /// Before API v2.9 authentication is part of <see cref="ProxyType"/>.
         /// </summary>
         [JsonPropertyName("proxy_auth_enabled")]
-        [Obsolete("Use ProxyType instead.")]
         public bool? ProxyAuthenticationEnabled { get; set; }
 
         /// <summary>
@@ -1656,20 +1656,24 @@ namespace QBittorrent.Client
     }
 
     /// <summary>
-    /// JSON converter for the <see cref="ProxyType"/> preference, which is a number before API v2.9 and a name since.
+    /// JSON converter for the <see cref="ProxyType"/> preference. Before API v2.9 it is a number that also carries
+    /// whether authentication is enabled; since then it is a name and authentication is a separate preference.
     /// Only writes.
     /// </summary>
     public class ProxyTypeConverter : JsonConverter<ProxyType?>
     {
         private readonly ApiVersion _apiVersion;
+        private readonly bool _authEnabled;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ProxyTypeConverter"/> class.
         /// </summary>
         /// <param name="apiVersion">qBittorrent API version.</param>
-        public ProxyTypeConverter(ApiVersion apiVersion)
+        /// <param name="authEnabled">Whether proxy authentication is enabled.</param>
+        public ProxyTypeConverter(ApiVersion apiVersion, bool authEnabled)
         {
             _apiVersion = apiVersion;
+            _authEnabled = authEnabled;
         }
 
         /// <summary>
@@ -1687,9 +1691,25 @@ namespace QBittorrent.Client
         public override void Write(Utf8JsonWriter writer, ProxyType? value, JsonSerializerOptions options)
         {
             if (_apiVersion < new ApiVersion(2, 9))
-                writer.WriteNumberValue((int)value!.Value);
+            {
+                var type = (_authEnabled, value!.Value) switch
+                {
+                    (true, ProxyType.Http) => ProxyType.HttpAuth,
+                    (true, ProxyType.Socks5) => ProxyType.Socks5Auth,
+                    (_, var t) => t
+                };
+                writer.WriteNumberValue((int)type);
+            }
             else
-                writer.WriteStringValue(value!.Value.ToString().ToUpper());
+            {
+                writer.WriteStringValue(value!.Value switch
+                {
+                    ProxyType.Http or ProxyType.HttpAuth => "HTTP",
+                    ProxyType.Socks5 or ProxyType.Socks5Auth => "SOCKS5",
+                    ProxyType.Socks4 => "SOCKS4",
+                    _ => "None"
+                });
+            }
         }
     }
 }
