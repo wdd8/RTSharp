@@ -102,6 +102,13 @@ namespace RTSharp.Models
         internal int VisibleIndex = -1;
 
         /// <summary>
+        /// Name this torrent is grouped under while grouping by name, or null when grouping is off or the torrent listing's
+        /// column and text filters (<see cref="Core.TorrentPolling.TorrentStore.ApplyFilter"/>) hide it.
+        /// <see cref="Core.TorrentPolling.TorrentStore" /> usage only
+        /// </summary>
+        internal string? GroupName;
+
+        /// <summary>
         /// Torrent name
         /// </summary>
         private string _name = null!;
@@ -673,6 +680,170 @@ namespace RTSharp.Models
             TORRENT_STATE.SEEDING => BuiltInIcons.STATE_SEEDING,
             _ => null
         };
+
+        /// <summary>
+        /// Data provider name
+        /// </summary>
+        private string? _connection;
+        public string Connection
+        {
+            get => _connection ?? DataOwner.Config.Plugin.Name;
+            private set => SetProperty(ref _connection, value);
+        }
+
+        /// <summary>
+        /// Torrents listed under this summary row, or null when this is a single torrent
+        /// </summary>
+        public IReadOnlyList<Torrent>? Members => MemberList;
+
+        /// <summary>
+        /// <see cref="Members"/>. <see cref="Core.TorrentPolling.TorrentStore" /> usage only
+        /// </summary>
+        internal List<Torrent>? MemberList { get; private init; }
+
+        public bool IsGroup => MemberList != null;
+
+        public int MemberCount => Members?.Count ?? 0;
+
+        /// <summary>
+        /// Group this torrent is listed under
+        /// </summary>
+        private Torrent? _group;
+        public Torrent? Group
+        {
+            get => _group;
+            internal set => SetProperty(ref _group, value);
+        }
+
+        /// <summary>
+        /// Are a group's members listed under it?
+        /// </summary>
+        private bool _isExpanded;
+        public bool IsExpanded
+        {
+            get => _isExpanded;
+            internal set => SetProperty(ref _isExpanded, value);
+        }
+
+        /// <summary>
+        /// Selected torrents with each group replaced by its members
+        /// </summary>
+        public static Torrent[] ExpandGroups(IEnumerable<Torrent> Selection)
+        {
+            var ret = new HashSet<Torrent>(ReferenceEqualityComparer.Instance);
+            foreach (var torrent in Selection) {
+                if (torrent.Members == null)
+                    ret.Add(torrent);
+                else
+                    ret.UnionWith(torrent.Members);
+            }
+            return [.. ret];
+        }
+
+        /// <summary>
+        /// New group of <paramref name="Members"/>
+        /// </summary>
+        internal static Torrent NewGroup(List<Torrent> Members) => new([], Members[0].DataOwner) {
+            Comment = "",
+            MemberList = Members
+        };
+
+        /// <summary>
+        /// Sets a summary row's values from its members
+        /// </summary>
+        internal void SummarizeMembers()
+        {
+            var members = Members!;
+            var first = members[0];
+
+            ulong downloaded = 0, uploaded = 0, dl = 0, io = 0, up = 0;
+            uint peersConnected = 0, peersTotal = 0, seedersConnected = 0, seedersTotal = 0;
+            var eta = TimeSpan.Zero;
+            DateTime? created = null, finished = null;
+            var added = first._addedOnDate;
+            bool sameState = true, sameDone = true, sameOwner = true, sameTracker = true, sameLabels = true, samePriority = true, allSequential = true;
+
+            var data = new Dictionary<(string? ServerId, string RemotePath, int UnknownPath), (ulong Size, ulong Wanted, ulong Completed, ulong Remaining)>();
+            var unknownPaths = 0;
+
+            foreach (var m in members) {
+                // This is not really right because name+remote path is not neccessarily = same data
+                var key = (m.DataOwner.Config.Plugin.ServerId, m._remotePath, m._remotePath == "" ? ++unknownPaths : 0);
+                ref var sizes = ref System.Runtime.InteropServices.CollectionsMarshal.GetValueRefOrAddDefault(data, key, out var shared);
+
+                sizes = shared ?
+                    (Math.Max(sizes.Size, m._size), Math.Max(sizes.Wanted, m._wantedSize), Math.Max(sizes.Completed, m._completedSize), Math.Min(sizes.Remaining, m._remainingSize)) :
+                    (m._size, m._wantedSize, m._completedSize, m._remainingSize);
+
+                downloaded += m._downloaded;
+                uploaded += m._uploaded;
+                dl += m._dlSpeed;
+                io += m._ioSpeed;
+                up += m._upSpeed;
+                peersConnected += m._peers.Connected;
+                peersTotal += m._peers.Total;
+                seedersConnected += m._seeders.Connected;
+                seedersTotal += m._seeders.Total;
+
+                if (m._eta > eta)
+                    eta = m._eta;
+                if (m._createdOnDate != null && (created == null || m._createdOnDate < created))
+                    created = m._createdOnDate;
+                if (m._addedOnDate < added)
+                    added = m._addedOnDate;
+                if (m._finishedOnDate != null && (finished == null || m._finishedOnDate > finished))
+                    finished = m._finishedOnDate;
+
+                sameState &= m._internalState == first._internalState;
+                sameDone &= m._done == first._done;
+                sameOwner &= m.DataOwner == first.DataOwner;
+                sameTracker &= m._trackerDisplayName == first._trackerDisplayName;
+                sameLabels &= m._labels.Length == first._labels.Length && !m._labels.Except(first._labels).Any();
+                samePriority &= m.InternalPriority == first.InternalPriority;
+                allSequential &= m._isSequentialDownload;
+            }
+
+            ulong size = 0, wanted = 0, completed = 0, remaining = 0;
+            foreach (var sizes in data.Values) {
+                size += sizes.Size;
+                wanted += sizes.Wanted;
+                completed += sizes.Completed;
+                remaining += sizes.Remaining;
+            }
+
+            Name = first._name;
+            DataOwner = first.DataOwner;
+            Connection = sameOwner ? first.DataOwner.Config.Plugin.Name : "";
+            InternalState = sameState ? first._internalState : TORRENT_STATE.NONE;
+            State = sameState ? first._state : "";
+            Size = size;
+            WantedSize = wanted;
+            Downloaded = downloaded;
+            CompletedSize = completed;
+            Uploaded = uploaded;
+            RemainingSize = remaining;
+            DLSpeed = dl;
+            IOSpeed = io;
+            UPSpeed = up;
+            Done = sameDone ? first._done : -1;
+            Ratio = downloaded == 0 && uploaded == 0 ? 0f : (float)uploaded / downloaded;
+            ETA = eta;
+            Peers = new ConnectedTotalPair(peersConnected, peersTotal);
+            Seeders = new ConnectedTotalPair(seedersConnected, seedersTotal);
+            Priority = samePriority ? first._priority : "";
+            CreatedOnDate = created;
+            AddedOnDate = added;
+            FinishedOnDate = finished;
+            TrackerDisplayName = sameTracker ? first._trackerDisplayName : null;
+            TrackerIcon = sameTracker ? first._trackerIcon : null;
+            IsSequentialDownload = allSequential;
+
+            string[] labels = sameLabels ? first._labels : [];
+            if (labels.Length != _labels.Length || labels.Except(_labels).Any())
+                SetLabels([.. labels]);
+
+            OnPropertyChanged(nameof(MemberCount));
+        }
 
         internal Shared.Abstractions.Torrent? PendingChanges;
         private (IImage? Icon, string? DisplayName)? ResolvedTracker;

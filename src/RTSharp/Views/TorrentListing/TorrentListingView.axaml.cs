@@ -305,7 +305,7 @@ public partial class TorrentListingView : VmUserControl<TorrentListingViewModel>
     public void EvLoadingRow(object sender, DataGridRowEventArgs e)
     {
         var torrent = (Torrent)e.Row.DataContext!;
-        var colorStr = torrent!.DataOwner.Config.Plugin.Color;
+        var colorStr = torrent.IsGroup && torrent.Connection == "" ? null : torrent.DataOwner.Config.Plugin.Color;
         (SolidColorBrush? Background, SolidColorBrush? AlternatingBackground, IBrush? Foreground) brushes = default;
         if (colorStr != null && !RowBrushCache.TryGetValue(colorStr, out brushes)) {
             if (Color.TryParse(colorStr, out var color)) {

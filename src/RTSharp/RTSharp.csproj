@@ -362,7 +362,11 @@
     <ProjectReference Include="..\RTSharp.Shared.Abstractions\RTSharp.Shared.Abstractions.csproj" />
     <ProjectReference Include="..\RTSharp.Shared.Controls\RTSharp.Shared.Controls.csproj" />
   </ItemGroup>
-  
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RTSharp.Tests" />
+  </ItemGroup>
+
   <ItemGroup>
     <Compile Update="Views\PluginsView.axaml.cs">
       <DependentUpon>PluginsView.axaml</DependentUpon>

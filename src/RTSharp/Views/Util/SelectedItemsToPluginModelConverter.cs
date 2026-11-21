@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 using Avalonia.Data.Converters;
 
@@ -15,11 +16,19 @@ public class SelectedItemsToPluginModelConverter : IValueConverter
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         if (value is System.Collections.IEnumerable items) {
+            var selected = items.OfType<Torrent>().ToArray();
+
+            var grouped = selected.Where(x => x.IsGroup).SelectMany(x => x.Members!).ToHashSet(ReferenceEqualityComparer.Instance);
+
             var ret = new List<RTSharp.Shared.Abstractions.Torrent>();
-            foreach (var x in items) {
-                if (x is Torrent t) {
+            foreach (var t in selected) {
+                if (t.IsGroup) {
+                    var group = t.Members!.Select(x => x.ToPluginModel()).ToArray();
+                    foreach (var member in group)
+                        member.Group = group;
+                    ret.AddRange(group);
+                } else if (!grouped.Contains(t))
                     ret.Add(t.ToPluginModel());
-                }
             }
             return ret.AsReadOnly();
         }

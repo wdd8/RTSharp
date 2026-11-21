@@ -36,6 +36,7 @@
                     <TextBlock Grid.Column="2">px</TextBlock>
                 </Grid>
                 <CheckBox IsChecked="{Binding StateIcons}">Show state _icon next to torrent name</CheckBox>
+                <CheckBox IsChecked="{Binding GroupByName}">_Group torrents with the same name</CheckBox>
             </StackPanel>
         </GroupBox>
 

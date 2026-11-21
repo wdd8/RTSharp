@@ -181,7 +181,7 @@ public partial class TorrentEditorWindowViewModel : ObservableObject
 
         Loading = true;
         try {
-            Name = info.Get<BString>("name")?.ToString() ?? info.Get<BString>("name.utf-8")?.ToString() ?? "";
+            Name = info.Get<BString>("name.utf-8")?.ToString() ?? info.Get<BString>("name")?.ToString() ?? "";
             Comment = BencodeUtils.GetComment(Root) ?? "";
             CreatedBy = BencodeUtils.GetCreatedBy(Root) ?? "";
             CreationDate = BencodeUtils.GetCreationDate(Root);
@@ -204,7 +204,7 @@ public partial class TorrentEditorWindowViewModel : ObservableObject
     {
         var info = Root.Get<BDictionary>(TorrentFields.Info)!;
 
-        if (Name != "" && Name != (info.Get<BString>("name")?.ToString() ?? info.Get<BString>("name.utf-8")?.ToString()))
+        if (Name != "" && Name != (info.Get<BString>("name.utf-8")?.ToString() ?? info.Get<BString>("name")?.ToString()))
             BencodeUtils.SetName(info, Name);
 
         if (Source != (BencodeUtils.GetSource(info) ?? ""))

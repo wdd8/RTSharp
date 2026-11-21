@@ -18,6 +18,11 @@ namespace RTSharp.Models
         public partial IImage? Icon { get; set; }
 
         /// <summary>
+        /// Torrent announcing to the tracker
+        /// </summary>
+        public required Torrent Torrent { get; init; }
+
+        /// <summary>
         /// Tracker URI
         /// </summary>
         public required string Uri { get; set; }
@@ -107,9 +112,10 @@ namespace RTSharp.Models
             this.Message = In.StatusMsg;
         }
 
-        public static Tracker FromPluginModel(Shared.Abstractions.Tracker In, string? DisplayName)
+        public static Tracker FromPluginModel(Torrent Torrent, Shared.Abstractions.Tracker In, string? DisplayName)
         {
             var ret = new Tracker {
+                Torrent = Torrent,
                 Uri = In.Uri,
                 DisplayName = DisplayName
             };

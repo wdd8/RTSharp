@@ -14,6 +14,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using System.Runtime.InteropServices;
 
 namespace RTSharp.Core.TorrentPolling;
@@ -64,11 +65,38 @@ public sealed class TorrentStore
     private IComparer<Models.Torrent> SortComparer = Comparer<Models.Torrent>.Create(static (_, _) => 0);
     private bool HasSort;
 
+    private bool GroupByName;
+    
+    /*
+     * While grouping by name, the row of each name from the torrent itself or a group.
+     * Used between changes and only holds torrents the listing shows, members of collapsed groups included
+     */
+    private readonly Dictionary<string, Models.Torrent> NameRows = [];
+    private readonly IComparer<Models.Torrent> GroupedComparer;
+
     public event EventHandler<TorrentStoreChangeSet>? Changed;
 
     public TorrentStore()
     {
         _readOnly = new ReadOnlyVisibleCollection(Visible, this);
+
+        GroupedComparer = Comparer<Models.Torrent>.Create((a, b) => {
+            var topA = a.Group ?? a;
+            var topB = b.Group ?? b;
+
+            if (!ReferenceEquals(topA, topB)) {
+                var order = SortComparer.Compare(topA, topB);
+                return order != 0 ? order : String.CompareOrdinal(topA.Name, topB.Name);
+            }
+
+            if (ReferenceEquals(a, b))
+                return 0;
+            if (ReferenceEquals(a, topA))
+                return -1;
+            if (ReferenceEquals(b, topB))
+                return 1;
+            return SortComparer.Compare(a, b);
+        });
     }
 
     public ReadOnlyObservableCollection<Models.Torrent> VisibleItems => _readOnly;
@@ -185,6 +213,38 @@ public sealed class TorrentStore
         Rebuild();
     }
 
+    public void SetGroupByName(bool Enabled)
+    {
+        if (GroupByName == Enabled)
+            return;
+
+        GroupByName = Enabled;
+        Rebuild();
+    }
+
+    public void SetExpanded(Models.Torrent Group, bool Expanded)
+    {
+        if (Group.IsExpanded == Expanded)
+            return;
+
+        Group.IsExpanded = Expanded;
+
+        if (Group.VisibleIndex < 0)
+            return;
+
+        if (Expanded) {
+            var members = Group.Members!.ToArray();
+            Array.Sort(members, GroupedComparer);
+            for (var i = 0;i < members.Length;i++)
+                Visible.Insert(Group.VisibleIndex + 1 + i, members[i]);
+        } else {
+            var members = Group.Members!.Where(x => x.VisibleIndex >= 0).ToList();
+            members.Sort((a, b) => b.VisibleIndex.CompareTo(a.VisibleIndex));
+            foreach (var t in members)
+                Visible.RemoveAt(t.VisibleIndex);
+        }
+    }
+
     public void Edit(RTSharpDataProvider Dp, Action<TorrentStore> Update)
     {
 #if DEBUG
@@ -272,48 +332,232 @@ public sealed class TorrentStore
             return;
         }
 
-        Visible.BeginBatch(); {
-            var removed = (List<Models.Torrent>)changes.Removed;
-
-            // Evaluate filter on Refreshed so they sort and execute with explicit removes
+        if (GroupByName) {
+            // Refreshed torrents staying in their group keep their rows, which only move
+            var moved = new List<Models.Torrent>();
+            var touched = new List<Models.Torrent>();
             foreach (var t in changes.Refreshed) {
-                if (t.VisibleIndex >= 0 && !FxFilter(t))
-                    removed.Add(t);
+                if ((FxFilter(t) ? t.Name : null) != t.GroupName)
+                    moved.Add(t);
+                else if (t.GroupName != null)
+                    touched.Add(t);
             }
 
-            /*
-             * Sort descending so that each removal leaves earlier indices untouched, keeping
-             * VisibleIndex values accurate for subsequent removals without re-indexing
-             */
-            if (removed.Count > 1)
-                removed.Sort((a, b) => b.VisibleIndex.CompareTo(a.VisibleIndex));
+            var changedNames = new HashSet<string>();
+            foreach (var list in (ReadOnlySpan<IReadOnlyList<Models.Torrent>>)[changes.Added, moved, changes.Removed]) {
+                foreach (var t in list) {
+                    if (t.GroupName != null)
+                        changedNames.Add(t.GroupName);
+                    changedNames.Add(t.Name);
+                }
+            }
 
-            foreach (var t in removed)
-                RemoveVisible(t);
-            foreach (var t in changes.Added) {
-                if (!FxFilter(t))
+            var listed = new List<Models.Torrent>();
+            if (changedNames.Count != 0) {
+                // Groups and members of these groups that the listing shows now
+                var stale = new List<Models.Torrent>();
+                foreach (var name in changedNames) {
+                    if (!NameRows.TryGetValue(name, out var row))
+                        continue;
+
+                    if (row.VisibleIndex >= 0)
+                        stale.Add(row);
+                    if (row.IsGroup) {
+                        foreach (var t in row.MemberList!) {
+                            if (t.VisibleIndex >= 0)
+                                stale.Add(t);
+                        }
+                    }
+                }
+
+                Regroup(changes.Removed, [changes.Added, moved]);
+
+                foreach (var name in changedNames)
+                    ListName(name, listed);
+
+                var listedSet = new HashSet<Models.Torrent>(listed, ReferenceEqualityComparer.Instance);
+                stale.RemoveAll(listedSet.Contains);
+                stale.Sort((a, b) => b.VisibleIndex.CompareTo(a.VisibleIndex));
+
+                Visible.BeginBatch();
+                {
+                    foreach (var t in stale)
+                        RemoveVisible(t);
+                    foreach (var t in listed) {
+                        if (t.VisibleIndex < 0)
+                            Visible.Add(t);
+                    }
+                }
+                Visible.EndBatch();
+            }
+
+            // Summary rows of groups that were not listed again take their members' new values
+            HashSet<Models.Torrent>? summarized = null;
+            for (int i = 0, count = touched.Count;i < count;i++) {
+                var t = touched[i];
+                var group = t.Group;
+                if (group == null || changedNames.Contains(t.GroupName!))
                     continue;
 
-                AddVisible(t);
+                summarized ??= new(ReferenceEqualityComparer.Instance);
+                if (!summarized.Add(group))
+                    continue;
+
+                group.SummarizeMembers();
+                touched.Add(group);
+                if (group.IsExpanded)
+                    touched.AddRange(group.MemberList!);
             }
 
-            // Add to visible if refreshed item now passed the filter
-            foreach (var t in changes.Refreshed) {
-                if (t.VisibleIndex < 0 && FxFilter(t))
+            // A summary row moves with its values, and its members with it
+            Rerank([listed, touched], GroupedComparer);
+        } else {
+            Visible.BeginBatch(); {
+                var removed = (List<Models.Torrent>)changes.Removed;
+
+                // Evaluate filter on Refreshed so they sort and execute with explicit removes
+                foreach (var t in changes.Refreshed) {
+                    if (t.VisibleIndex >= 0 && !FxFilter(t))
+                        removed.Add(t);
+                }
+
+                /*
+                 * Sort descending so that each removal leaves earlier indices untouched, keeping
+                 * VisibleIndex values accurate for subsequent removals without re-indexing
+                 */
+                if (removed.Count > 1)
+                    removed.Sort((a, b) => b.VisibleIndex.CompareTo(a.VisibleIndex));
+
+                foreach (var t in removed)
+                    RemoveVisible(t);
+                foreach (var t in changes.Added) {
+                    if (!FxFilter(t))
+                        continue;
+
                     AddVisible(t);
-            }
-        } Visible.EndBatch();
+                }
 
-        if (!HasSort)
+                // Add to visible if refreshed item now passed the filter
+                foreach (var t in changes.Refreshed) {
+                    if (t.VisibleIndex < 0 && FxFilter(t))
+                        AddVisible(t);
+                }
+            } Visible.EndBatch();
+
+            if (!HasSort)
+                return;
+
+            Rerank([changes.Added, changes.Refreshed], SortComparer);
+        }
+    }
+
+    /// <summary>
+    /// Takes <paramref name="Removed"/> out of the groups they are in, and puts <paramref name="Changed"/> in the group of their name
+    /// if FxFilter accepts them
+    /// </summary>
+    private void Regroup(IReadOnlyList<Models.Torrent> Removed, ReadOnlySpan<IReadOnlyList<Models.Torrent>> Changed)
+    {
+        var joining = new List<(Models.Torrent Torrent, string Name)>();
+        var shrunk = new List<string>();
+
+        void move(Models.Torrent Torrent, string? Name)
+        {
+            var old = Torrent.GroupName;
+            if (old == Name)
+                return;
+
+            if (old != null) {
+                var row = NameRows[old];
+                if (row.IsGroup) {
+                    var members = row.MemberList!;
+                    members.Remove(Torrent);
+                    if (members.Count < 2)
+                        shrunk.Add(old);
+                } else
+                    NameRows.Remove(old);
+
+                Torrent.GroupName = null;
+                Torrent.Group = null;
+            }
+
+            if (Name != null)
+                joining.Add((Torrent, Name));
+        }
+
+        // 1. Torrents changing group leave their old one and wait to join their new one
+        foreach (var t in Removed)
+            move(t, null);
+        foreach (var list in Changed) {
+            foreach (var t in list)
+                move(t, FxFilter(t) ? t.Name : null);
+        }
+
+        // 2. Torrents join their new groups. All have left their old ones, so a group only gets a summary row once it ends up with two or more members
+        foreach (var (t, name) in joining) {
+            // Joined already through an earlier entry of the same torrent
+            if (t.GroupName != null)
+                continue;
+
+            ref var row = ref CollectionsMarshal.GetValueRefOrAddDefault(NameRows, name, out _);
+            if (row == null)
+                row = t;
+            else if (row.IsGroup) {
+                row.MemberList!.Add(t);
+                t.Group = row;
+            } else {
+                var lone = row;
+                row = Models.Torrent.NewGroup([lone, t]);
+                lone.Group = row;
+                t.Group = row;
+            }
+            t.GroupName = name;
+        }
+
+        // 3. Groups left with fewer than two members lose their summary row. Only now is it known how many members they end up with, so a group that keeps two or more keeps its summary row and its state
+        foreach (var name in shrunk) {
+            if (!NameRows.TryGetValue(name, out var row) || !row.IsGroup)
+                continue;
+
+            var members = row.MemberList!;
+            if (members.Count == 0)
+                NameRows.Remove(name);
+            else if (members.Count == 1) {
+                NameRows[name] = members[0];
+                members[0].Group = null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Summarizes a group and adds the rows it lists
+    /// </summary>
+    private void ListName(string Name, List<Models.Torrent> Rows)
+    {
+        if (!NameRows.TryGetValue(Name, out var row))
             return;
 
-        /*
-         * Added and refreshed torrents out of place. They are marked as changed and then sorted
-         * amongst themselves
-         */
+        Rows.Add(row);
+        if (!row.IsGroup)
+            return;
+
+        row.SummarizeMembers();
+        if (row.IsExpanded)
+            Rows.AddRange(row.MemberList!);
+    }
+
+    /// <summary>
+    /// Moves listed torrents out of place to where <paramref name="Comparer"/> puts them, the rest of the list being in order
+    /// </summary>
+    private void Rerank(ReadOnlySpan<IReadOnlyList<Models.Torrent>> Touched, IComparer<Models.Torrent> Comparer)
+    {
+        var touchedCount = 0;
+        foreach (var list in Touched)
+            touchedCount += list.Count;
+
+        // Touched torrents are marked as changed and then sorted amongst themselves
         var count = Visible.Count;
         var rented = ArrayPool<int>.Shared.Rent(count * 2);
-        var changed = ArrayPool<Models.Torrent>.Shared.Rent(changes.Added.Count + changes.Refreshed.Count);
+        var changed = ArrayPool<Models.Torrent>.Shared.Rent(touchedCount);
         try {
             Span<int> buffer = rented;
 
@@ -321,8 +565,7 @@ public sealed class TorrentStore
             var ranks = buffer[..count];
             ranks.Clear();
             var changedCount = 0;
-            ReadOnlySpan<IReadOnlyList<Models.Torrent>> touched = [changes.Added, changes.Refreshed];
-            foreach (var list in touched) {
+            foreach (var list in Touched) {
                 foreach (var t in list) {
                     if (t.VisibleIndex >= 0 && ranks[t.VisibleIndex] == 0) {
                         ranks[t.VisibleIndex] = 1;
@@ -346,7 +589,7 @@ public sealed class TorrentStore
                 }
             }
 
-            changed.AsSpan(0, changedCount).SortStable(changedIndices, SortComparer);
+            changed.AsSpan(0, changedCount).SortStable(changedIndices, Comparer);
 
             // Find out target indexes
             var from = 0;
@@ -357,7 +600,7 @@ public sealed class TorrentStore
                 int lo = from, hi = unchangedCount;
                 while (lo < hi) {
                     var mid = (lo + hi) / 2;
-                    var order = SortComparer.Compare(Visible[unchanged[mid]], torrent);
+                    var order = Comparer.Compare(Visible[unchanged[mid]], torrent);
                     if (order < 0 || order == 0 && unchanged[mid] < index)
                         lo = mid + 1;
                     else
@@ -384,15 +627,59 @@ public sealed class TorrentStore
         ResyncTotals();
 
         var snapshot = GetSnapshot();
-        var visible = new List<Models.Torrent>(snapshot.Count);
-        foreach (var item in snapshot) {
-            if (FxFilter(item))
-                visible.Add(item);
+
+        if (!GroupByName) {
+            foreach (var row in NameRows.Values) {
+                if (!row.IsGroup) {
+                    row.GroupName = null;
+                    continue;
+                }
+
+                foreach (var t in row.MemberList!) {
+                    t.GroupName = null;
+                    t.Group = null;
+                }
+            }
+            NameRows.Clear();
+
+            var visible = new List<Models.Torrent>(snapshot.Count);
+            foreach (var t in snapshot) {
+                if (FxFilter(t))
+                    visible.Add(t);
+            }
+
+            if (HasSort)
+                visible.Sort(SortComparer);
+            Visible.ResetWith(visible);
+            return;
         }
 
-        if (HasSort)
-            visible.Sort(SortComparer);
-        Visible.ResetWith(visible);
+        // Torrents removed from the store since they were grouped
+        var gone = new List<Models.Torrent>();
+        if (NameRows.Count != 0) {
+            var stored = new HashSet<Models.Torrent>(snapshot, ReferenceEqualityComparer.Instance);
+            foreach (var row in NameRows.Values) {
+                if (!row.IsGroup) {
+                    if (!stored.Contains(row))
+                        gone.Add(row);
+                    continue;
+                }
+
+                foreach (var t in row.MemberList!) {
+                    if (!stored.Contains(t))
+                        gone.Add(t);
+                }
+            }
+        }
+
+        Regroup(gone, [snapshot]);
+
+        var rows = new List<Models.Torrent>(snapshot.Count);
+        foreach (var name in NameRows.Keys)
+            ListName(name, rows);
+
+        rows.Sort(GroupedComparer);
+        Visible.ResetWith(rows);
     }
 
     private void AddVisible(Models.Torrent torrent)
@@ -433,7 +720,9 @@ public sealed class TorrentStore
         }
 
         public bool ContainsSourceItem(object item) =>
-            item is Models.Torrent torrent && Store.TryGet(GetKey(torrent), out var stored) && ReferenceEquals(stored, torrent);
+            item is Models.Torrent torrent && (torrent.IsGroup ?
+                Store.NameRows.TryGetValue(torrent.Name, out var row) && ReferenceEquals(row, torrent) :
+                Store.TryGet(GetKey(torrent), out var stored) && ReferenceEquals(stored, torrent));
     }
 
     private sealed class VisibleCollection : ObservableCollection<Models.Torrent>

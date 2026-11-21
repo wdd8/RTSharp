@@ -19,6 +19,9 @@ public partial class LookPageViewModel : ObservableObject, ISettingsLoadable
     public partial bool StateIcons { get; set; }
 
     [ObservableProperty]
+    public partial bool GroupByName { get; set; }
+
+    [ObservableProperty]
     public partial bool AlternatingRowColors { get; set; }
 
     public IReadOnlyList<string> Themes { get; } = Core.Themes.List();
@@ -46,6 +49,7 @@ public partial class LookPageViewModel : ObservableObject, ISettingsLoadable
         SpeedChartEnabled = look.DataProviders.SpeedChartEnabled;
         RowHeight = look.TorrentListing.RowHeight;
         StateIcons = look.TorrentListing.StateIcons;
+        GroupByName = look.TorrentListing.GroupByName;
         AlternatingRowColors = look.AlternatingRowColors;
         Theme = look.Theme;
         ThemeVariant = look.ThemeVariant;
@@ -57,6 +61,7 @@ public partial class LookPageViewModel : ObservableObject, ISettingsLoadable
         look.DataProviders.SpeedChartEnabled = SpeedChartEnabled;
         look.TorrentListing.RowHeight = RowHeight;
         look.TorrentListing.StateIcons = StateIcons;
+        look.TorrentListing.GroupByName = GroupByName;
         look.AlternatingRowColors = AlternatingRowColors;
         look.ThemeVariant = ThemeVariant;
 

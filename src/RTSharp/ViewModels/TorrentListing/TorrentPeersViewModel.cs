@@ -42,22 +42,23 @@ namespace RTSharp.ViewModels.TorrentListing
             { "Ban peer", x => x.BanPeer}
         }.ToFrozenDictionary();
 
-        bool CanExecuteAction(string Action)
+        static bool CanExecuteAction(Models.Torrent? For, string Action)
         {
             Debug.Assert(StrToCap.ContainsKey(Action));
 
-            if (Torrent == null)
+            if (For == null)
                 return false;
 
-            return StrToCap[Action](Torrent.DataOwner.Instance.Peer.Capabilities);
+            return StrToCap[Action](For.DataOwner.Instance.Peer.Capabilities);
         }
 
-        public bool CanExecuteAddPeers() => CanExecuteAction("Add peers");
+        // Group members can be on different servers, so there is no one torrent to add peers to
+        public bool CanExecuteAddPeers() => Torrent is { IsGroup: false } && CanExecuteAction(Torrent, "Add peers");
         [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanExecuteAddPeers))]
         public async Task AddPeers()
         {
             var torrent = Torrent;
-            if (torrent == null)
+            if (torrent is not { IsGroup: false })
                 return;
 
             var text = (await Views.TextInputDialog.Prompt(App.MainWindow, "RT# - Add Peer", ("_Address (IP:port):", "")))?[0];
@@ -71,24 +72,19 @@ namespace RTSharp.ViewModels.TorrentListing
             }
         }
 
-        public bool CanExecuteBanPeer() => SelectedItem != null && CanExecuteAction("Ban peer");
+        public bool CanExecuteBanPeer() => CanExecuteAction(SelectedItem?.Torrent, "Ban peer");
         [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanExecuteBanPeer))]
         public async Task BanPeer(IList Input)
         {
-            if (Torrent == null)
-                return;
-
             var selected = new List<Peer>();
             foreach (var item in Input) {
                 if (item is Peer peer)
                     selected.Add(peer);
             }
 
-            var torrent = Torrent.ToPluginModel();
-
             foreach (var peer in selected) {
                 try {
-                    await Torrent.DataOwner.Instance.Peer.BanPeer(torrent, peer.IPPort);
+                    await peer.Torrent.DataOwner.Instance.Peer.BanPeer(peer.Torrent.ToPluginModel(), peer.IPPort);
                 } catch (Exception ex) {
                     Log.Logger.Error(ex, "Banning peer {Peer} failed", peer.IPPortDisplay);
                 }

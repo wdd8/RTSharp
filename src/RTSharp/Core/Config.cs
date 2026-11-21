@@ -177,6 +177,8 @@ public class Config
                 public int RowHeight { get; set; }
 
                 public bool StateIcons { get; set; }
+
+                public bool GroupByName { get; set; }
             }
 
             public DataProvidersConfig DataProviders { get; set; } = new() {
@@ -289,7 +291,8 @@ public class Config
     },
     "TorrentListing": {
       "RowHeight": 21,
-      "StateIcons": false
+      "StateIcons": false,
+      "GroupByName": false
     },
     "AlternatingRowColors": false,
     "Theme": "Standard",

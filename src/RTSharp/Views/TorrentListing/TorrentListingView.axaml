@@ -326,16 +326,27 @@
 			  </DataGrid.ColumnHeaderContextMenu>
 			  <DataGrid.Resources>
 				<DataTemplate x:DataType="models:Torrent" x:Key="TorrentNameTemplate">
-				  <StackPanel Orientation="Horizontal" Spacing="4" Margin="{DynamicResource DataGridCellTextBlockMargin}">
-					<Panel IsVisible="{DynamicResource TorrentListingStateIconsVisible}" VerticalAlignment="Center">
-					  <shared:BuiltInPathIcon Value="{Binding StateIcon, Mode=OneWay}" />
-					  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
-						<shared:BuiltInPathIcon Classes="Overlay" Value="STATE_ACTIVE_OVERLAY" IsVisible="{Binding IsActive, Mode=OneWay}" />
-						<shared:BuiltInPathIcon Classes="Overlay" Value="STATE_ERRORED_OVERLAY" IsVisible="{Binding IsErrored, Mode=OneWay}" />
-					  </StackPanel>
-					</Panel>
-					<TextBlock Text="{Binding Name, Mode=OneWay}" VerticalAlignment="Center" />
-				  </StackPanel>
+				  <DockPanel Margin="{DynamicResource DataGridCellTextBlockMargin}">
+					<ToggleButton DockPanel.Dock="Right"
+								  IsVisible="{Binding IsGroup, Mode=OneWay}"
+								  Theme="{DynamicResource DataGridHierarchicalExpanderTheme}"
+								  IsChecked="{Binding IsExpanded, Mode=OneWay}"
+								  Command="{Binding $parent[DataGrid].((torrentListingVm:TorrentListingViewModel)DataContext).ToggleGroupExpandedCommand}"
+								  CommandParameter="{Binding}"
+								  Width="16" Height="16" Margin="4 0 0 0" VerticalAlignment="Center" />
+					<TextBlock DockPanel.Dock="Right" Text="{Binding MemberCount, Mode=OneWay, StringFormat='({0})'}" IsVisible="{Binding IsGroup, Mode=OneWay}" Margin="4 0 0 0" VerticalAlignment="Center" />
+					<StackPanel Orientation="Horizontal" Spacing="4" ClipToBounds="True">
+					  <Panel Width="16" IsVisible="{Binding Group, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}" />
+					  <Panel IsVisible="{DynamicResource TorrentListingStateIconsVisible}" VerticalAlignment="Center">
+						<shared:BuiltInPathIcon Value="{Binding StateIcon, Mode=OneWay}" />
+						<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+						  <shared:BuiltInPathIcon Classes="Overlay" Value="STATE_ACTIVE_OVERLAY" IsVisible="{Binding IsActive, Mode=OneWay}" />
+						  <shared:BuiltInPathIcon Classes="Overlay" Value="STATE_ERRORED_OVERLAY" IsVisible="{Binding IsErrored, Mode=OneWay}" />
+						</StackPanel>
+					  </Panel>
+					  <TextBlock Text="{Binding Name, Mode=OneWay}" VerticalAlignment="Center" />
+					</StackPanel>
+				  </DockPanel>
 				</DataTemplate>
 				<DataTemplate x:DataType="models:Torrent" x:Key="TorrentStateTemplate">
 				  <StackPanel Orientation="Horizontal" Spacing="4" Margin="{DynamicResource DataGridCellTextBlockMargin}">

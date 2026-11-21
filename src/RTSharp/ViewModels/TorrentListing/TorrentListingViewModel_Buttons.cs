@@ -43,7 +43,7 @@ public partial class TorrentListingViewModel
 
     private static async Task ActionForMulti(IReadOnlyList<Torrent> In, string ActionName, Func<RTSharpDataProvider, IList<Torrent>, Task<TorrentStatuses>> Fx)
     {
-        In = [.. In]; // cp
+        In = Torrent.ExpandGroups(In);
         try {
             var actions = In.GroupBy(x => x.DataOwner).Select(x => (
                 Core.ActionQueue.GetActionQueueEntry(x.Key.Host),
@@ -78,15 +78,16 @@ public partial class TorrentListingViewModel
 
     bool CanExecuteAction(string Action)
     {
-        var dps = SelectedItems.GroupBy(x => x.DataOwner).DistinctBy(x => x.Key.Host.Instance.GUID).Select(x => x.Key);
+        var selection = Torrent.ExpandGroups(SelectedItems);
+        var dps = selection.GroupBy(x => x.DataOwner).DistinctBy(x => x.Key.Host.Instance.GUID).Select(x => x.Key);
         bool startTorrentCap = dps.All(x => x.Instance.Capabilities.StartTorrent);
         bool pauseTorrentCap = dps.All(x => x.Instance.Capabilities.PauseTorrent);
         bool stopTorrentCap = dps.All(x => x.Instance.Capabilities.StopTorrent);
 
         Debug.Assert(StrToCap.ContainsKey(Action));
 
-        if (SelectedItems.Count == 1) {
-            var currentlySelectedTorrent = SelectedItems[0];
+        if (selection.Length == 1) {
+            var currentlySelectedTorrent = selection[0];
             return Action switch {
                 "Start" => currentlySelectedTorrent.InternalState != TORRENT_STATE.DOWNLOADING &&
                             currentlySelectedTorrent.InternalState != TORRENT_STATE.SEEDING &&
@@ -117,7 +118,7 @@ public partial class TorrentListingViewModel
     [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanExecuteForceRecheckTorrents))]
     public async Task ForceRecheckTorrents(IReadOnlyList<Torrent> In)
     {
-        In = [.. In]; // cp
+        In = Torrent.ExpandGroups(In);
         var result = await RecheckTorrentsConfirmationDialog(App.MainWindow, (ulong)In.Sum(x => (decimal)x.WantedSize), In.Count);
 
         if (result)
@@ -140,7 +141,7 @@ public partial class TorrentListingViewModel
     [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanExecuteSetSequentialDownload))]
     public async Task SetSequentialDownload(IReadOnlyList<Torrent> In)
     {
-        In = [.. In]; // cp
+        In = Torrent.ExpandGroups(In);
         if (In.Count == 0)
             return;
 
@@ -181,7 +182,7 @@ public partial class TorrentListingViewModel
     [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanExecuteMoveDownloadDirectory))]
     public async Task MoveDownloadDirectory(IReadOnlyList<Torrent> In)
     {
-        In = [.. In]; // cp
+        In = Torrent.ExpandGroups(In);
         var allTorrents = In.ToInfoHashDictionary(x => x.Hash);
         var groups = await Task.WhenAll(In.GroupBy(x => x.DataOwner).Select(x => x.Key.Instance.GetFiles(x.Select(i => i.ToPluginModel()).ToArray())));
         var tasks = new List<Task>();
@@ -285,7 +286,7 @@ public partial class TorrentListingViewModel
     [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanExecuteRemoveTorrents))]
     public async Task RemoveTorrents(IReadOnlyList<Torrent> In) 
     {
-        In = [.. In]; // cp
+        In = Torrent.ExpandGroups(In);
         var result = await DeleteTorrentsConfirmationDialog(App.MainWindow, 0UL, In.Count, false);
 
         if (result)
@@ -296,7 +297,7 @@ public partial class TorrentListingViewModel
     [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanExecuteRemoveTorrentsAndData))]
     public async Task RemoveTorrentsAndData(IReadOnlyList<Torrent> In)
     {
-        In = [.. In]; // cp
+        In = Torrent.ExpandGroups(In);
 
         static string dataKey(Torrent x) => x.DataOwner.Config.Plugin.ServerId + "_" + x.RemotePath + "/" + x.Name;
 
@@ -347,7 +348,7 @@ public partial class TorrentListingViewModel
     [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanExecuteGetDotTorrents))]
     public async Task GetDotTorrents(IReadOnlyList<Torrent> In)
     {
-        In = [.. In]; // cp
+        In = Torrent.ExpandGroups(In);
         var result = await SelectDirectoryDialog(App.MainWindow, "Select destination folder");
 
         if (String.IsNullOrEmpty(result))
@@ -366,11 +367,11 @@ public partial class TorrentListingViewModel
         }));
     }
 
-    public bool CanExecuteEditTorrent() => SelectedItems.Count == 1 && CanExecuteAction("Edit torrent");
+    public bool CanExecuteEditTorrent() => Torrent.ExpandGroups(SelectedItems).Length == 1 && CanExecuteAction("Edit torrent");
     [RelayCommand(AllowConcurrentExecutions = false, CanExecute = nameof(CanExecuteEditTorrent))]
     public async Task EditTorrent(IReadOnlyList<Torrent> In)
     {
-        var torrent = In[0];
+        var torrent = Torrent.ExpandGroups(In)[0];
 
         TorrentEditorWindowViewModel viewModel;
         try {
@@ -391,7 +392,7 @@ public partial class TorrentListingViewModel
     [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanExecuteAddLabel))]
     private async Task AddLabel()
     {
-        var selectedItems = SelectedItems.ToArray();
+        var selectedItems = Torrent.ExpandGroups(SelectedItems);
 
         var label = (await Views.TextInputDialog.Prompt(App.MainWindow, "RT# - Add Label", ("_Label:", "")))?[0];
         if (String.IsNullOrWhiteSpace(label))
@@ -441,7 +442,7 @@ public partial class TorrentListingViewModel
     [RelayCommand(AllowConcurrentExecutions = false, CanExecute = nameof(CanExecuteDuplicateTorrentTo))]
     private async Task DuplicateTorrentTo(IReadOnlyList<Torrent> In)
     {
-        In = [ ..In ]; // cp
+        In = Torrent.ExpandGroups(In);
 
         foreach (var torrent in In) {
             var source = torrent.ToPluginModel();

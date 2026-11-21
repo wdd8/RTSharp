@@ -175,6 +175,12 @@ public class Torrent
     /// </summary>
     public required bool IsSequentialDownload { get; set; }
 
+    /// <summary>
+    /// Torrents of the torrent listing's group row this torrent was selected through, itself included
+    /// </summary>
+    /// <seealso cref="TorrentExt.GetGroups"/>
+    public IReadOnlyList<Torrent>? Group { get; set; }
+
     public Torrent(byte[] Hash)
     {
         this.Hash = Hash;
@@ -312,6 +318,15 @@ public static class EnumExt
         else
             return In == TORRENT_PRIORITY.OFF ? "Off" : "N/A";
     }
+}
+
+public static class TorrentExt
+{
+    /// <summary>
+    /// Selected torrents as the torrent listing's rows
+    /// </summary>
+    public static IEnumerable<IReadOnlyList<Torrent>> GetGroups(this IEnumerable<Torrent> In) =>
+        In.DistinctBy(x => (object?)x.Group ?? x).Select(x => x.Group ?? [ x ]);
 }
 
 public class HashEqualityComparer : IEqualityComparer<byte[]>

@@ -281,12 +281,15 @@ public partial class MainWindowViewModel(IPluginHost<CrossSeedPluginConfig> Host
         }
 
         try {
+            var torrents = Torrents.GetGroups().Select(x => x.FirstOrDefault(y =>
+                y.IsCompleted && !y.MagnetDummy && y.DataOwner.Capabilities is { GetDotTorrent: true, AddTorrent: true, FastResumeOnAdd: true, StartTorrent: true }) ?? x[0]).ToArray();
+
             /*
              * Torrents with the same path find the same matches, but in separate searches that can't see each other's
              * planned links. This doesn't cover a match linked into a new folder that another search also uses, which
              * only gets caught by fast verify when it's added.
              */
-            var samePath = Torrents
+            var samePath = torrents
                 .GroupBy(x => (x.DataOwner.Host.AttachedDaemonService, x.RemotePath, x.Name))
                 .Where(x => x.Count() > 1)
                 .SelectMany(x => x)
@@ -298,7 +301,7 @@ public partial class MainWindowViewModel(IPluginHost<CrossSeedPluginConfig> Host
             var searches = new List<(IDaemonService Daemon, SearchSource[] Searches)>();
 
             // One server at a time, so that its prompts don't overlap with the prompts of another
-            foreach (var group in Torrents.Where(x => !samePath.Contains(x)).GroupBy(x => x.DataOwner.Host.AttachedDaemonService))
+            foreach (var group in torrents.Where(x => !samePath.Contains(x)).GroupBy(x => x.DataOwner.Host.AttachedDaemonService))
                 searches.Add((group.Key, await findSeasons(group)));
 
             await Task.WhenAll(searches.Select(x => processDaemon(x.Daemon, x.Searches)));

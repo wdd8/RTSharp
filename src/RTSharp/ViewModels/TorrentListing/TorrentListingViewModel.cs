@@ -19,6 +19,7 @@ using RTSharp.Core.TorrentPolling;
 using RTSharp.Models;
 using RTSharp.Shared.Abstractions;
 using RTSharp.Shared.Abstractions.Client;
+using RTSharp.Shared.Abstractions.DataProvider;
 using RTSharp.Shared.Controls.DataGridFilters;
 using RTSharp.Shared.Utils;
 using RTSharp.ViewModels.Options;
@@ -111,10 +112,6 @@ public partial class TorrentListingViewModel : ObservableViewModel
     [ObservableProperty]
     public partial int SelectedTorrentDetailsTabIndex { get; set; }
 
-    private bool StartTorrentAllowed => SelectedItems.Any() && SelectedItems[0].InternalState != TORRENT_STATE.SEEDING;
-
-    public string HeaderName => "Torrent listing";
-
     public Geometry? Icon => null;
 
     public Func<string?>? CaptureGridState; // view set
@@ -152,8 +149,8 @@ public partial class TorrentListingViewModel : ObservableViewModel
         [
             (connectionColumn = builder.Text(
                 header: "Connection",
-                property: Utils.CreateProperty<string>("Connection", x => ((Torrent)x).DataOwner.Config.Plugin.Name, null),
-                getter: x => x.DataOwner.Config.Plugin.Name,
+                property: Utils.CreateProperty<string>(nameof(Torrent.Connection), x => ((Torrent)x).Connection, null),
+                getter: x => x.Connection,
                 setter: null,
                 configure: c =>
                 {
@@ -465,11 +462,20 @@ public partial class TorrentListingViewModel : ObservableViewModel
     [UnconditionalSuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code", Justification = "Accesses Torrent")]
     public void AttachGridData()
     {
+        using (var scope = Core.ServiceProvider.CreateScope()) {
+            var lookMonitor = scope.ServiceProvider.GetRequiredService<IOptionsMonitor<Config.Models.Look>>();
+            TorrentPolling.Torrents.SetGroupByName(lookMonitor.CurrentValue.TorrentListing.GroupByName);
+            AddDisposable(lookMonitor.OnChange(look => Dispatcher.UIThread.Post(() => TorrentPolling.Torrents.SetGroupByName(look.TorrentListing.GroupByName)))!);
+        }
+
         var view = new DataGridCollectionView(VisibleTorrents);
         // A view made of torrents already polled makes the first one current, which the grid would select
         view.MoveCurrentToPosition(-1);
         View = view;
     }
+
+    [RelayCommand]
+    private void ToggleGroupExpanded(Torrent Group) => TorrentPolling.Torrents.SetExpanded(Group, !Group.IsExpanded);
 
     [RelayCommand]
     public void ShowOptions()
@@ -523,12 +529,13 @@ public partial class TorrentListingViewModel : ObservableViewModel
 
     public void RefreshSequentialDownloadChecked()
     {
-        SequentialDownloadChecked = SelectedItems.Count > 0 && SelectedItems.All(x => x.IsSequentialDownload);
+        var selection = Torrent.ExpandGroups(SelectedItems);
+        SequentialDownloadChecked = selection.Length > 0 && selection.All(x => x.IsSequentialDownload);
     }
 
     public void RefreshLabelCheckedState()
     {
-        var current = SelectedItems.ToArray();
+        var current = Torrent.ExpandGroups(SelectedItems);
         foreach (var (label, (_, cb)) in LabelControlCache) {
             int checkedCount = 0;
             foreach (var torrent in current) {
@@ -558,19 +565,24 @@ public partial class TorrentListingViewModel : ObservableViewModel
 
     private void TorrentPolling_TorrentBatchChange(object? sender, TorrentStoreChangeSet e)
     {
-        UpdateSelectionSummary(SelectionModel.SelectedItems);
+        UpdateSelectionSummary(Torrent.ExpandGroups(SelectionModel.SelectedItems));
     }
 
-    private void UpdateTorrentInChildViewModels(IReadOnlyList<Torrent>? Selection)
+    private void UpdateTorrentInChildViewModels(IReadOnlyList<Torrent>? Selection, Torrent? Target)
     {
         UpdateSelectionSummary(Selection);
+
+        if (Target == null || !IsCurrentTabTarget(Target)) {
+            PeersViewModel.Peers.Clear();
+            TrackersViewModel.Trackers.Clear();
+        }
+        PeersViewModel.Torrent = Target;
+        TrackersViewModel.Torrent = Target;
 
         if (Selection?.Count != 1) {
             GeneralInfoViewModel.Torrent = null;
             FilesViewModel.Torrent = null;
             FilesViewModel.ClearRoot();
-            PeersViewModel.Peers.Clear();
-            TrackersViewModel.Trackers.Clear();
             return;
         }
 
@@ -578,8 +590,6 @@ public partial class TorrentListingViewModel : ObservableViewModel
 
         if (!IsCurrentTabTarget(newTorrent)) {
             FilesViewModel.ClearRoot();
-            PeersViewModel.Peers.Clear();
-            TrackersViewModel.Trackers.Clear();
 
             // Others are fine to clear but pieces progress bar is really visible in general view when it gets cleared
             IList<PieceState> pieces = [];
@@ -596,11 +606,34 @@ public partial class TorrentListingViewModel : ObservableViewModel
 
         GeneralInfoViewModel.Torrent = newTorrent;
         FilesViewModel.Torrent = newTorrent;
-        PeersViewModel.Torrent = newTorrent;
-        TrackersViewModel.Torrent = newTorrent;
     }
 
-    private bool IsCurrentTabTarget(Torrent Torrent) => TorrentTabsTarget != null && Torrent.DataOwner == TorrentTabsTarget.DataOwner && Torrent.Hash.SequenceEqual(TorrentTabsTarget.Hash);
+    private bool IsCurrentTabTarget(Torrent Torrent) => TorrentTabsTarget != null && (Torrent.IsGroup ? Torrent == TorrentTabsTarget : Torrent.DataOwner == TorrentTabsTarget.DataOwner && Torrent.Hash.SequenceEqual(TorrentTabsTarget.Hash));
+
+    /// <summary>
+    /// Group or single torrent target for details
+    /// </summary>
+    private static Torrent? DetailsTabsTarget(IReadOnlyList<Torrent> Rows) => Rows is [{ IsGroup: true } group] ? group : Torrent.ExpandGroups(Rows) is [var single] ? single : null;
+
+    private static async Task<List<(Torrent Torrent, T Item)>> FetchForMembers<T>(Torrent Target, Func<IDataProvider, IList<Shared.Abstractions.Torrent>, Task<InfoHashDictionary<IList<T>>>> Fetch)
+    {
+        // Members change on the UI thread
+        Torrent[] torrents = Target.IsGroup ? await Dispatcher.UIThread.InvokeAsync(() => Target.Members!.ToArray()) : [Target];
+
+        var ret = new List<(Torrent Torrent, T Item)>();
+        foreach (var owner in torrents.GroupBy(x => x.DataOwner)) {
+            var fetched = await Fetch(owner.Key.Instance, [.. owner.Select(x => x.ToPluginModel())]);
+
+            foreach (var torrent in owner) {
+                if (!fetched.TryGetValue(torrent.Hash, out var items))
+                    continue;
+
+                foreach (var item in items)
+                    ret.Add((torrent, item));
+            }
+        }
+        return ret;
+    }
 
     private enum TORRENT_DETAILS_TAB
     {
@@ -617,11 +650,9 @@ public partial class TorrentListingViewModel : ObservableViewModel
     private Torrent? TorrentTabsTarget;
     private TORRENT_DETAILS_TAB? TorrentDetailsTabTaskTarget;
 
-    private void PollTorrentInfo(IReadOnlyList<Torrent> Selection, bool ForceRestart = false)
+    private void PollTorrentInfo(Torrent? Target, bool ForceRestart = false)
     {
-        var selection = Selection.Count != 1 ? null : Selection[0];
-
-        if (!ForceRestart && selection != null && IsCurrentTabTarget(selection)) {
+        if (!ForceRestart && Target != null && IsCurrentTabTarget(Target)) {
             return;
         }
 
@@ -642,15 +673,15 @@ public partial class TorrentListingViewModel : ObservableViewModel
 
         SelectionChange = null;
         TorrentTabsTasks = null;
-        TorrentTabsTarget = selection;
+        TorrentTabsTarget = Target;
 
-        if (selection == null) {
+        if (Target == null) {
             TorrentDetailsTabTaskTarget = null;
             return;
         }
 
         SelectionChange = new CancellationTokenSource();
-        TorrentTabsTasks = StartTorrentTabTasks(selection, SelectionChange.Token);
+        TorrentTabsTasks = StartTorrentTabTasks(Target, SelectionChange.Token);
     }
 
     private static async Task WaitForCancellation(CancellationToken Token)
@@ -676,7 +707,7 @@ public partial class TorrentListingViewModel : ObservableViewModel
         if (!pollActiveTabOnly) {
             TorrentDetailsTabTaskTarget = null;
             await Task.WhenAll(
-                FilesTasks(NewTorrent, SelectionChange),
+                NewTorrent.IsGroup ? Task.CompletedTask : FilesTasks(NewTorrent, SelectionChange),
                 PeersTasks(NewTorrent, SelectionChange),
                 TrackersTasks(NewTorrent, SelectionChange)
             );
@@ -688,7 +719,7 @@ public partial class TorrentListingViewModel : ObservableViewModel
 
         await (group switch {
             TORRENT_DETAILS_TAB.GENERAL => throw new InvalidOperationException(),
-            TORRENT_DETAILS_TAB.FILES => FilesTasks(NewTorrent, SelectionChange),
+            TORRENT_DETAILS_TAB.FILES => NewTorrent.IsGroup ? Task.CompletedTask : FilesTasks(NewTorrent, SelectionChange),
             TORRENT_DETAILS_TAB.PEERS => PeersTasks(NewTorrent, SelectionChange),
             TORRENT_DETAILS_TAB.TRACKERS => TrackersTasks(NewTorrent, SelectionChange),
             _ => throw new ArgumentOutOfRangeException()
@@ -707,11 +738,11 @@ public partial class TorrentListingViewModel : ObservableViewModel
         if (TorrentDetailsTabTaskTarget == (TORRENT_DETAILS_TAB)value)
             return;
 
-        var selection = SelectedItems.ToArray();
-        if (selection.Length != 1)
+        var target = DetailsTabsTarget(SelectedItems);
+        if (target == null)
             return;
 
-        PollTorrentInfo(selection, ForceRestart: true);
+        PollTorrentInfo(target, ForceRestart: true);
     }
 
     public override void OnContextPopulated()
@@ -728,11 +759,11 @@ public partial class TorrentListingViewModel : ObservableViewModel
 
     private void CurrentlySelectedTorrentsChanged(object? sender, DataGridSelectionModelChangedEventArgs<Torrent> e)
     {
-        var selection = SelectionModel.SelectedItems;
-        UpdateTorrentInChildViewModels(selection);
-        PollTorrentInfo(selection);
+        var rows = SelectionModel.SelectedItems;
+        var target = DetailsTabsTarget(rows);
+        UpdateTorrentInChildViewModels(Torrent.ExpandGroups(rows), target);
+        PollTorrentInfo(target);
 
-        this.OnPropertyChanged(nameof(StartTorrentAllowed));
         Dispatcher.UIThread.Post(() => {
             StartTorrentsCommand.NotifyCanExecuteChanged();
             StopTorrentsCommand.NotifyCanExecuteChanged();

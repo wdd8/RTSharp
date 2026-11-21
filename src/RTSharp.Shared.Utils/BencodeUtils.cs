@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Win32.SafeHandles;
 
 using System.Buffers;
+using System.Globalization;
 using System.Security.Cryptography;
 
 namespace RTSharp.Shared.Utils;
@@ -45,7 +46,7 @@ public static partial class BencodeUtils
     }
 
     /// <summary>
-    /// Reads "file tree" (v2) or "files" (v1), without BEP 47 padding files as they aren't part of the content
+    /// Reads "file tree" (v2) or "files" (v1), without padding files as they aren't part of the content
     /// </summary>
     public static (TorrentFile[] Files, bool IsMultiFile) GetFiles(BDictionary Info)
     {
@@ -69,21 +70,36 @@ public static partial class BencodeUtils
     }
 
     /// <summary>
-    /// Reads the v1 "files" list as it is, where BEP 47 padding files take up space in the pieces
+    /// Reads the v1 "files" list as it is, where padding files (BEP 47 or BitComet) take up space in the pieces
     /// </summary>
     private static (TorrentFile File, bool IsPadding)[] ReadFilesList(BList FilesList) =>
-        [ .. FilesList.Cast<BDictionary>().Select(f => (
-            new TorrentFile(
-                (f.Get<BList>("path") ?? f.Get<BList>("path.utf-8"))?.AsStrings().ToArray()
-                    ?? throw new InvalidDataException("Torrent \"files\" entry has no \"path\""),
-                f.Get<BNumber>("length")?.Value
-                    ?? throw new InvalidDataException("Torrent \"files\" entry has no \"length\"")
-            ),
-            f.Get<BString>("attr")?.ToString().Contains('p') == true
-        )) ];
+        [ .. FilesList.Cast<BDictionary>().Select(f => {
+            var attr = f.Get<BString>("attr")?.ToString() ?? "";
+
+            // Symlinks take up no space in the pieces, whatever their "length" says
+            var length = attr.Contains('l') ? 0 : f.Get<BNumber>("length")?.Value
+                ?? throw new InvalidDataException("Torrent \"files\" entry has no \"length\"");
+
+            // Clients take "path.utf-8" over "path", which may be in a non UTF-8 code page
+            string[] path = (f.Get<BList>("path.utf-8") ?? f.Get<BList>("path"))?.AsStrings().ToArray() ?? [];
+
+            if (path.Length == 0) {
+                if (!attr.Contains('p'))
+                    throw new InvalidDataException("Torrent \"files\" entry has no \"path\"");
+
+                // Clients name padding files after their size
+                path = [ ".pad", length.ToString(CultureInfo.InvariantCulture) ];
+            }
+
+            return (
+                new TorrentFile(path, length),
+                // BitComet padding files have no "attr"
+                attr.Contains('p') || path.Any(x => x.Contains("_____padding_file_"))
+            );
+        }) ];
 
     /// <summary>
-    /// Total size of the BEP 47 padding files in the v1 "files" list, which a hybrid torrent has as well
+    /// Total size of the padding files in the v1 "files" list, which a hybrid torrent has as well
     /// </summary>
     public static long GetPaddingSize(BDictionary Info)
     {
@@ -378,6 +394,7 @@ public static partial class BencodeUtils
     private static async Task<bool> VerifyRandomPieces(IReadOnlyList<FileToVerify> Files, int BufferSize, ILogger Logger, Action<TorrentFile, int, int>? ReportFileProgress)
     {
         var buf = ArrayPool<byte>.Shared.Rent(BufferSize);
+        var retryBuf = ArrayPool<byte>.Shared.Rent(BufferSize);
         var verified = 0;
 
         try {
@@ -395,7 +412,7 @@ public static partial class BencodeUtils
                     for (var i = 0;i < toCheck;i++) {
                         var piece = pieceHashes[Random.Shared.Next(pieceHashes.Length)];
 
-                        if (!await VerifyPiece(handle, piece.Start, (int)(piece.End - piece.Start), piece.Hash, buf, file.FxHashMatches)) {
+                        if (!await VerifyPiece(handle, piece.Start, (int)(piece.End - piece.Start), piece.Hash, buf, retryBuf, file.FxHashMatches)) {
                             Logger.LogWarning($"Fast resume: piece hash mismatch in \"{file.File.Path}\" at offset {piece.Start}");
                             return false;
                         }
@@ -412,23 +429,50 @@ public static partial class BencodeUtils
             }
         } finally {
             ArrayPool<byte>.Shared.Return(buf);
+            ArrayPool<byte>.Shared.Return(retryBuf);
         }
 
         Logger.LogInformation($"Fast resume: verified {verified} random piece(s)");
         return true;
     }
 
-    private static async Task<bool> VerifyPiece(SafeFileHandle Handle, ulong Start, int Length, byte[] ExpectedHash, Memory<byte> Buf, Func<ReadOnlyMemory<byte>, byte[], bool> HashMatches)
+    private static async Task<bool> VerifyPiece(SafeFileHandle Handle, ulong Start, int Length, byte[] ExpectedHash, Memory<byte> Buf, Memory<byte> RetryBuf, Func<ReadOnlyMemory<byte>, byte[], bool> HashMatches)
     {
-        var buffer = Buf[..Length];
-        var total = 0;
-        while (total < Length) {
-            var sz = await RandomAccess.ReadAsync(Handle, buffer[total..], (long)Start + total);
-            if (sz == 0)
-                return false;
-            total += sz;
+        async Task<bool> read(Memory<byte> Buffer)
+        {
+            var total = 0;
+            while (total < Buffer.Length) {
+                var sz = await RandomAccess.ReadAsync(Handle, Buffer[total..], (long)Start + total);
+                if (sz == 0)
+                    return false;
+                total += sz;
+            }
+
+            return true;
         }
 
-        return HashMatches(buffer, ExpectedHash);
+        var previous = Buf[..Length];
+        if (!await read(previous))
+            return false;
+
+        if (HashMatches(previous, ExpectedHash))
+            return true;
+
+        // orly?
+        var current = RetryBuf[..Length];
+        for (var retry = 0;retry < 2;retry++) {
+            if (!await read(current))
+                return false;
+
+            if (HashMatches(current, ExpectedHash))
+                return true;
+
+            if (current.Span.SequenceEqual(previous.Span))
+                return false;
+
+            (previous, current) = (current, previous);
+        }
+
+        return false;
     }
 }

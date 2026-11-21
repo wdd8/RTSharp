@@ -58,4 +58,5 @@
   <Project Path="src/RTSharp.Shared.Utils/RTSharp.Shared.Utils.csproj" />
   <Project Path="src/RTSharp.Shared.Utils.Tests/RTSharp.Shared.Utils.Tests.csproj" />
   <Project Path="src/RTSharp/RTSharp.csproj" />
+  <Project Path="src/RTSharp.Tests/RTSharp.Tests.csproj" />
 </Solution>

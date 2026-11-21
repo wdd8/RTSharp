@@ -20,6 +20,8 @@ using Avalonia.Threading;
 using Avalonia.Media;
 using RTSharp.Shared.Abstractions.Client;
 
+using PeerKey = (RTSharp.Models.Torrent Torrent, System.Net.IPEndPoint IPPort);
+
 namespace RTSharp.ViewModels.TorrentListing
 {
     public partial class TorrentListingViewModel
@@ -32,7 +34,7 @@ namespace RTSharp.ViewModels.TorrentListing
                 SingleReader = true,
                 SingleWriter = true
             });
-            var peersChanges = Channel.CreateUnbounded<(Models.Torrent, ListingChanges<Peer, Models.Peer, IPEndPoint>)>(new UnboundedChannelOptions() {
+            var peersChanges = Channel.CreateUnbounded<(Models.Torrent, ListingChanges<(Models.Torrent Torrent, Peer Peer), Models.Peer, PeerKey>)>(new UnboundedChannelOptions() {
                 SingleReader = true,
                 SingleWriter = true
             });
@@ -138,7 +140,7 @@ namespace RTSharp.ViewModels.TorrentListing
             }
         }
 
-        private async Task PeersModelUpdates(Channel<(Models.Torrent, ListingChanges<Peer, Models.Peer, IPEndPoint>)> PeersChanges, Channel<Models.Peer> PeerInfoFetches, CancellationToken SelectionChange)
+        private async Task PeersModelUpdates(Channel<(Models.Torrent, ListingChanges<(Models.Torrent Torrent, Peer Peer), Models.Peer, PeerKey>)> PeersChanges, Channel<Models.Peer> PeerInfoFetches, CancellationToken SelectionChange)
         {
             Models.Torrent? lastFetchedFor = null;
 
@@ -153,7 +155,7 @@ namespace RTSharp.ViewModels.TorrentListing
                         PeersViewModel.Peers.Clear();
                     }
 
-                    var hs = PeersViewModel.Peers.ToDictionary(x => x.IPPort, x => x);
+                    var hs = PeersViewModel.Peers.ToDictionary(x => (x.Torrent, x.IPPort), x => x);
 
                     // Remove
                     foreach (var removed in peers.Removed) {
@@ -163,13 +165,13 @@ namespace RTSharp.ViewModels.TorrentListing
                     }
 
                     var added = new List<Models.Peer>();
-                    foreach (var changedPeer in peers.FullUpdate) {
-                        if (hs.TryGetValue(changedPeer.IPPort, out var peer)) {
+                    foreach (var (torrent, changedPeer) in peers.FullUpdate) {
+                        if (hs.TryGetValue((torrent, changedPeer.IPPort), out var peer)) {
                             // Update
                             peer.UpdateFromPluginModel(changedPeer);
                         } else {
                             // Add
-                            peer = Models.Peer.FromPluginModel(changedPeer);
+                            peer = Models.Peer.FromPluginModel(torrent, changedPeer);
                             peer.Origin = "Loading...";
                             added.Add(peer);
                         }
@@ -192,42 +194,39 @@ namespace RTSharp.ViewModels.TorrentListing
             }
         }
 
-        private async Task GetPeersChanges(Models.Torrent current, Channel<(Models.Torrent, ListingChanges<Peer, Models.Peer, IPEndPoint>)> PeersChanges, CancellationToken SelectionChange)
+        private async Task GetPeersChanges(Models.Torrent current, Channel<(Models.Torrent, ListingChanges<(Models.Torrent Torrent, Peer Peer), Models.Peer, PeerKey>)> PeersChanges, CancellationToken SelectionChange)
         {
             try {
-                Dictionary<IPEndPoint, Peer>? previousPeers = null;
+                Dictionary<PeerKey, Peer>? previousPeers = null;
 
                 while (!SelectionChange.IsCancellationRequested) {
                     using var scope = Core.ServiceProvider.CreateScope();
                     var config = scope.ServiceProvider.GetRequiredService<Config>();
 
                     var delayTask = Task.Delay(config.Behavior.Value.PeersPollingInterval, SelectionChange);
-                    
-                    IList<Peer>? peers = null;
+
+                    List<(Models.Torrent Torrent, Peer Peer)> peers;
                     try {
-                        peers = (await current!.DataOwner.Instance.GetPeers(new List<Torrent> { current.ToPluginModel() }, SelectionChange)).FirstOrDefault().Value;
+                        peers = await FetchForMembers(current, (dataProvider, torrents) => dataProvider.GetPeers(torrents, SelectionChange));
                     } catch (Exception ex) {
                         Log.Logger.Error(ex, "Peer poll failed");
                         return;
                     }
 
-                    if (peers == null)
-                        goto end;
-
-                    ListingChanges<Peer, Models.Peer, IPEndPoint> changes;
+                    ListingChanges<(Models.Torrent Torrent, Peer Peer), Models.Peer, PeerKey> changes;
 
                     if (previousPeers == null) {
-                        previousPeers = peers.ToDictionary(x => x.IPPort, x => x);
-                        changes = new ListingChanges<Peer, Models.Peer, IPEndPoint>(peers, [], Array.Empty<IPEndPoint>());
+                        previousPeers = peers.ToDictionary(x => (x.Torrent, x.Peer.IPPort), x => x.Peer);
+                        changes = new ListingChanges<(Models.Torrent Torrent, Peer Peer), Models.Peer, PeerKey>(peers, [], Array.Empty<PeerKey>());
                     } else {
-                        var changedPeers = new List<Peer>();
-                        var removedPeers = new List<IPEndPoint>();
+                        var changedPeers = new List<(Models.Torrent Torrent, Peer Peer)>();
+                        var removedPeers = new List<PeerKey>();
 
-                        foreach (var newPeer in peers) {
-                            var foundInPrevious = previousPeers.TryGetValue(newPeer.IPPort, out var prevPeer);
+                        foreach (var (torrent, newPeer) in peers) {
+                            var foundInPrevious = previousPeers.TryGetValue((torrent, newPeer.IPPort), out var prevPeer);
 
                             if (foundInPrevious) {
-                                previousPeers.Remove(newPeer.IPPort);
+                                previousPeers.Remove((torrent, newPeer.IPPort));
 
                                 if (prevPeer!.Flags != newPeer.Flags ||
                                     prevPeer.Downloaded != newPeer.Downloaded ||
@@ -236,26 +235,25 @@ namespace RTSharp.ViewModels.TorrentListing
                                     prevPeer.UPSpeed != newPeer.UPSpeed ||
                                     prevPeer.PeerDLSpeed != newPeer.PeerDLSpeed) {
                                     // Changed
-                                    changedPeers.Add(newPeer);
+                                    changedPeers.Add((torrent, newPeer));
                                 }
                             } else {
                                 // New
-                                changedPeers.Add(newPeer);
+                                changedPeers.Add((torrent, newPeer));
                             }
                         }
 
-                        foreach (var (_, prevPeer) in previousPeers) {
+                        foreach (var (key, _) in previousPeers) {
                             // Removed
-                            removedPeers.Add(prevPeer.IPPort);
+                            removedPeers.Add(key);
                         }
 
-                        changes = new ListingChanges<Peer, Models.Peer, IPEndPoint>(changedPeers, [], removedPeers);
-                        previousPeers = peers.ToDictionary(x => x.IPPort, x => x);
+                        changes = new ListingChanges<(Models.Torrent Torrent, Peer Peer), Models.Peer, PeerKey>(changedPeers, [], removedPeers);
+                        previousPeers = peers.ToDictionary(x => (x.Torrent, x.Peer.IPPort), x => x.Peer);
                     }
 
                     PeersChanges.Writer.TryWrite((current, changes));
 
-end:;
                     await Task.WhenAny(delayTask); // doesn't throw
                 }
             } catch (Exception ex) {

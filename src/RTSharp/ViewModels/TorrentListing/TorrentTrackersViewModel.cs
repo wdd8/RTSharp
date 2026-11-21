@@ -88,18 +88,19 @@ namespace RTSharp.ViewModels.TorrentListing
         {
             Debug.Assert(StrToCap.ContainsKey(Action));
 
-            if (Torrent == null)
+            if (SelectedItem == null)
                 return false;
 
-            return HasSelectedItem && StrToCap[Action](Torrent.DataOwner.Instance.Tracker.Capabilities);
+            return StrToCap[Action](SelectedItem.Torrent.DataOwner.Instance.Tracker.Capabilities);
         }
 
-        public bool CanExecuteAddNewTracker() => CanExecuteAction("Add new tracker");
+        // Group members can be on different servers, so there is no one torrent to add a tracker to
+        public bool CanExecuteAddNewTracker() => Torrent is { IsGroup: false } && CanExecuteAction("Add new tracker");
         [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanExecuteAddNewTracker))]
         public async Task AddNewTracker()
         {
             var torrent = Torrent;
-            if (torrent == null)
+            if (torrent is not { IsGroup: false })
                 return;
 
             var url = (await Views.TextInputDialog.Prompt(App.MainWindow, "RT# - Add a New Tracker", ("Tracker _URL:", "")))?[0];
@@ -136,13 +137,11 @@ namespace RTSharp.ViewModels.TorrentListing
             if (trackers.Length != 1)
                 return;
 
-            if (Torrent == null)
-                return;
-
+            var torrent = trackers[0].Torrent;
             var oldTracker = trackers[0].Uri;
 
             try {
-                await Torrent.DataOwner.Instance.Tracker.RemoveTracker(Torrent.ToPluginModel(), oldTracker);
+                await torrent.DataOwner.Instance.Tracker.RemoveTracker(torrent.ToPluginModel(), oldTracker);
             } catch (Exception ex) {
                 Log.Logger.Error(ex, "Removing tracker failed");
             }
@@ -278,15 +277,12 @@ namespace RTSharp.ViewModels.TorrentListing
         [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanExecuteReplaceTracker))]
         public async Task ReplaceTracker(IList In)
         {
-            var torrent = Torrent;
-            if (torrent == null)
-                return;
-
             var trackers = In.Cast<Models.Tracker>().ToArray();
 
             if (trackers.Length != 1)
                 return;
 
+            var torrent = trackers[0].Torrent;
             var oldTracker = trackers[0].Uri;
 
             var newTracker = (await Views.TextInputDialog.Prompt(App.MainWindow, "RT# - Replace Tracker", ("_New tracker URL:", oldTracker)))?[0];

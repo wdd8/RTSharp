@@ -22,6 +22,11 @@ namespace RTSharp.Models
         public partial string? Origin { get; set; }
 
         /// <summary>
+        /// Torrent the peer is connected for
+        /// </summary>
+        public required Torrent Torrent { get; init; }
+
+        /// <summary>
         /// Peer IP:Port
         /// </summary>
         public required IPEndPoint IPPort { get; init; }
@@ -128,9 +133,10 @@ namespace RTSharp.Models
                 this.PeerDLSpeed = In.PeerDLSpeed;
         }
 
-        public static Peer FromPluginModel(Shared.Abstractions.Peer In)
+        public static Peer FromPluginModel(Torrent Torrent, Shared.Abstractions.Peer In)
         {
             var ret = new Peer {
+                Torrent = Torrent,
                 IPPort = In.IPPort,
                 Client = In.Client
             };

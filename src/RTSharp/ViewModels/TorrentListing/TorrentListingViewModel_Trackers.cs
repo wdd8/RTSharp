@@ -21,7 +21,7 @@ namespace RTSharp.ViewModels.TorrentListing
     {
         private async Task TrackersTasks(Models.Torrent Torrent, CancellationToken SelectionChange)
         {
-            var trackersChanges = Channel.CreateUnbounded<(Models.Torrent, IList<Tracker>)>(new UnboundedChannelOptions() {
+            var trackersChanges = Channel.CreateUnbounded<(Models.Torrent, IList<(Models.Torrent Torrent, Tracker Tracker)>)>(new UnboundedChannelOptions() {
                 SingleReader = true,
                 SingleWriter = true
             });
@@ -78,7 +78,7 @@ namespace RTSharp.ViewModels.TorrentListing
             });
         }
 
-        private async Task TrackersModelUpdates(Channel<(Models.Torrent, IList<Tracker>)> TrackersChanges, Channel<Models.Tracker> TrackerInfoFetches, CancellationToken SelectionChange)
+        private async Task TrackersModelUpdates(Channel<(Models.Torrent, IList<(Models.Torrent Torrent, Tracker Tracker)>)> TrackersChanges, Channel<Models.Tracker> TrackerInfoFetches, CancellationToken SelectionChange)
         {
             Models.Torrent? lastFetchedFor = null;
 
@@ -96,26 +96,26 @@ namespace RTSharp.ViewModels.TorrentListing
                         TrackersViewModel.Trackers.Clear();
                     }
 
-                    var @new = new HashSet<string>(trackers.Count);
-                    foreach (var newTracker in trackers)
-                        @new.Add(newTracker.Uri);
+                    var @new = new HashSet<(Models.Torrent, string)>(trackers.Count);
+                    foreach (var (torrent, newTracker) in trackers)
+                        @new.Add((torrent, newTracker.Uri));
 
                     // Remove first
                     var list = TrackersViewModel.Trackers;
                     for (var x = list.Count - 1;x >= 0;x--) {
-                        if (!@new.Contains(list[x].Uri))
+                        if (!@new.Contains((list[x].Torrent, list[x].Uri)))
                             list.RemoveAt(x);
                     }
 
-                    var existing = list.ToDictionary(x => x.Uri);
+                    var existing = list.ToDictionary(x => (x.Torrent, x.Uri));
                     var added = new List<Models.Tracker>();
-                    foreach (var newTracker in trackers) {
-                        if (existing.TryGetValue(newTracker.Uri, out var oldTracker)) {
+                    foreach (var (torrent, newTracker) in trackers) {
+                        if (existing.TryGetValue((torrent, newTracker.Uri), out var oldTracker)) {
                             // Update
                             oldTracker.UpdateFromPluginModel(newTracker);
                         } else {
                             // Add
-                            var tracker = Models.Tracker.FromPluginModel(newTracker, trackerDb.GetTrackerInfo(UriUtils.GetDomainForTracker(newTracker.Uri))?.Name);
+                            var tracker = Models.Tracker.FromPluginModel(torrent, newTracker, trackerDb.GetTrackerInfo(UriUtils.GetDomainForTracker(newTracker.Uri))?.Name);
                             added.Add(tracker);
                             TrackerInfoFetches.Writer.TryWrite(tracker);
                         }
@@ -185,7 +185,7 @@ namespace RTSharp.ViewModels.TorrentListing
             }
         }
 
-        private async Task GetTrackersChanges(Models.Torrent current, Channel<(Models.Torrent, IList<Tracker>)> TrackersChanges, CancellationToken SelectionChange)
+        private async Task GetTrackersChanges(Models.Torrent current, Channel<(Models.Torrent, IList<(Models.Torrent Torrent, Tracker Tracker)>)> TrackersChanges, CancellationToken SelectionChange)
         {
             try {
                 while (!SelectionChange.IsCancellationRequested) {
@@ -194,20 +194,16 @@ namespace RTSharp.ViewModels.TorrentListing
 
                     var delayTask = Task.Delay(config.Behavior.Value.TrackersPollingInterval, SelectionChange);
 
-                    IList<Tracker>? trackers = null;
+                    List<(Models.Torrent Torrent, Tracker Tracker)> trackers;
                     try {
-                        trackers = (await current.DataOwner.Instance.GetTrackers(new List<Torrent> { current.ToPluginModel() }, SelectionChange)).FirstOrDefault().Value;
+                        trackers = await FetchForMembers(current, (dataProvider, torrents) => dataProvider.GetTrackers(torrents, SelectionChange));
                     } catch (Exception ex) {
                         Log.Logger.Error(ex, "Trackers pool error");
                         return;
                     }
 
-                    if (trackers == null)
-                        goto end;
-
                     TrackersChanges.Writer.TryWrite((current, trackers));
 
-end:
                     await Task.WhenAny(delayTask);
                 }
             } catch (Exception ex) {

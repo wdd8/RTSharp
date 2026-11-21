@@ -24,8 +24,8 @@ public static partial class BencodeUtils
     /// Torrent display name
     /// </summary>
     public static string GetName(BDictionary Info) =>
-        Info.Get<BString>("name")?.ToString() ??
         Info.Get<BString>("name.utf-8")?.ToString() ??
+        Info.Get<BString>("name")?.ToString() ??
         throw new InvalidDataException("Torrent has no \"name\"");
 
     /// <summary>
