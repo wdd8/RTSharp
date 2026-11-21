@@ -12,6 +12,7 @@ using RTSharp.Shared.Abstractions.DataProvider;
 using RTSharp.Shared.Abstractions.Client;
 
 using Serilog;
+using Serilog.Core;
 
 using System;
 using System.Collections.Generic;
@@ -187,7 +188,7 @@ public class RTSharpPlugin : IPluginHost
         Log.Logger
             .ForContext("PluginInstanceId", InstanceId)
             .ForContext("PluginGuid", Instance?.GUID.ToString() ?? "?")
-            .ForContext("PluginDisplayName", Config.Plugin.Name);
+            .ForContext(Constants.SourceContextPropertyName, Config.Plugin.Name);
 
     public IReadOnlyCollection<Torrent> Torrents => [.. Core.TorrentPolling.TorrentPolling.Torrents.GetSnapshot().Select(x => x.ToPluginModel())];
 

@@ -4,6 +4,9 @@ using Avalonia.Threading;
 using RTSharp.Shared.Abstractions.Client.ViewModels;
 using RTSharp.Shared.Abstractions.Client.Views;
 
+using Serilog;
+using Serilog.Core;
+
 namespace RTSharp.Shared.Abstractions.Client;
 
 public class DefaultActionQueueRenderer : IActionQueueRenderer
@@ -177,6 +180,9 @@ public class DefaultActionQueueRenderer : IActionQueueRenderer
         }
 
         Action.OnFail((ex, task) => {
+            if (Action.State == ACTION_STATE.FAILED)
+                Log.Logger.ForContext(Constants.SourceContextPropertyName, ActionQueueVm.DisplayName).Error(ex, "Action failed");
+
             lock (ActionsLock) {
                 RenderActionQueue(Actions);
                 if (Action.State == ACTION_STATE.FAILED)
@@ -217,5 +223,10 @@ public class DefaultActionQueueRenderer : IActionQueueRenderer
         return null;
     }
 
-    public ActionQueueAction? FindAction(Guid Id) => FindAction(_actions, Id);
+    public ActionQueueAction? FindAction(Guid Id)
+    {
+        lock (ActionsLock) {
+            return FindAction(_actions, Id);
+        }
+    }
 }

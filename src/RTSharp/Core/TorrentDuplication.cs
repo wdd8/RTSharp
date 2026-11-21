@@ -9,6 +9,7 @@ using RTSharp.ViewModels;
 using RTSharp.Views;
 
 using Serilog;
+using Serilog.Core;
 
 using System;
 using System.Collections.Generic;
@@ -83,7 +84,7 @@ public static class TorrentDuplication
         _ = Start([ Torrent ], Targets, null, LinkOptions.ReflinkWithHardlinkFallback)
             .ContinueWith(t => {
                 if (t.IsFaulted)
-                    Log.Logger.Error(t.Exception, $"Duplication: failed to queue script on {Torrent.DataOwner.Host.Config.Plugin.Name}");
+                    Log.Logger.ForContext(Constants.SourceContextPropertyName, nameof(DaemonScripts.DuplicateTorrent)).Error(t.Exception, $"Duplication: failed to queue script on {Torrent.DataOwner.Host.Config.Plugin.Name}");
             });
     }
 

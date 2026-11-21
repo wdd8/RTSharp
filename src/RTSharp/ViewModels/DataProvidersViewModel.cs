@@ -41,8 +41,6 @@ namespace RTSharp.ViewModels
 
         public ObservableCollection<DataProviderItemViewModel> Items { get; } = new();
 
-        public string HeaderName => "Data providers";
-
         public DataProvidersViewModel()
         {
             using (var scope = Core.ServiceProvider.CreateScope()) {

@@ -1,10 +1,10 @@
 using System;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.Media;
 using RTSharp.Models;
 using RTSharp.ViewModels;
+using RTSharp.Views.DataGridEx;
 using Serilog.Events;
 using System.Threading.Tasks;
 using RTSharp.Shared.Abstractions.Client;
@@ -18,6 +18,9 @@ public partial class LogEntriesView : VmUserControl<LogEntriesViewModel>
     public LogEntriesView()
     {
         InitializeComponent();
+
+        // For Message col
+        MainGrid.RowHeightEstimator = new LineCountRowHeightEstimator<LogEntry>(MainGrid, MainGrid.Columns[^1], x => x.Message);
 
         BindViewModelActions(vm => {
             vm!.ScrollToBottom = EvScrollToBottom;

@@ -42,6 +42,7 @@
         <DataGrid.Columns>
             <DataGridTextColumn Header="Date/Time" IsReadOnly="True" Binding="{Binding When, Mode=OneWay}" />
             <DataGridTextColumn Header="Level" IsReadOnly="True" Binding="{Binding LogLevel, Mode=OneWay}" />
+            <DataGridTextColumn Header="Origin" IsReadOnly="True" Binding="{Binding Origin, Mode=OneWay}" />
             <DataGridTextColumn Header="Message" IsReadOnly="True" Binding="{Binding Message, Mode=OneWay}" />
         </DataGrid.Columns>
     </DataGrid>

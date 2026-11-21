@@ -24,7 +24,9 @@ namespace RTSharp.Core
             if (logEvent.Exception != null)
                 message += "\n" + logEvent.Exception.Message;
 
-            Dispatcher.UIThread.InvokeAsync(() => LogEntries.Add(new LogEntry(logEvent.Level, DateTime.Now, message, logEvent.Exception)));
+            var origin = logEvent.Properties.TryGetValue(Constants.SourceContextPropertyName, out var context) && context is ScalarValue { Value: string name } ? name : "RTSharp";
+
+            Dispatcher.UIThread.InvokeAsync(() => LogEntries.Add(new LogEntry(logEvent.Level, DateTime.Now, origin, message, logEvent.Exception)));
         }
     }
 }

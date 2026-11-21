@@ -3,7 +3,7 @@ using Serilog.Events;
 
 namespace RTSharp.Models
 {
-    public sealed record LogEntry(LogEventLevel LogLevel, DateTime When, string Message, Exception? Exception = null)
+    public sealed record LogEntry(LogEventLevel LogLevel, DateTime When, string Origin, string Message, Exception? Exception = null)
     {
         public bool Equals(LogEntry? other) => other != null && this.When == other.When;
 

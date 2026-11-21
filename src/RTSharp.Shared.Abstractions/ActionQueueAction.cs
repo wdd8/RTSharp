@@ -1,5 +1,3 @@
-using Serilog;
-
 using System.Collections.Concurrent;
 using System.Diagnostics;
 
@@ -215,8 +213,6 @@ namespace RTSharp.Shared.Abstractions
 
                 foreach (var childAction in ChildActions.Where(x => x.RunMode == RUN_MODE.DEPENDS_ON_PARENT))
                     childAction.CancelAsUnreachable();
-
-                Log.Logger.Error(task.Exception, "Action failed");
             }, TaskContinuationOptions.OnlyOnFaulted);
             RunningTask.ContinueWith(task => {
                 this.State = ACTION_STATE.CANCELLED;

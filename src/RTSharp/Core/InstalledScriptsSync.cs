@@ -8,6 +8,7 @@ using RTSharp.Plugin;
 using RTSharp.Shared.Abstractions;
 
 using Serilog;
+using Serilog.Core;
 
 using System;
 using System.Collections.Generic;
@@ -32,7 +33,7 @@ public static class InstalledScriptsSync
             try {
                 installed = await daemon.ListInstalledScripts();
             } catch (Exception ex) {
-                Log.Logger.Error(ex, $"Could not list installed scripts on {serverId}");
+                Log.Logger.ForContext(Constants.SourceContextPropertyName, "Server Scripts").Error(ex, $"Could not list installed scripts on {serverId}");
                 continue;
             }
 
@@ -77,7 +78,7 @@ public static class InstalledScriptsSync
                     else if (answer == "No, Don't Ask Again")
                         await daemon.SetOrphanAcknowledged(orphan.Id, true);
                 } catch (Exception ex) {
-                    Log.Logger.Error(ex, $"Could not resolve orphaned script {orphan.Id} on {serverId}");
+                    Log.Logger.ForContext(Constants.SourceContextPropertyName, orphan.Name).Error(ex, $"Could not resolve orphaned script {orphan.Id} on {serverId}");
                 }
             }
         }
