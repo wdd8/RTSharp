@@ -147,6 +147,9 @@
           <StaticResource x:Key="TabItemHeaderBackgroundUnselected" ResourceKey="DepthTabBrush" />
           <StaticResource x:Key="TabItemHeaderBackgroundUnselectedPointerOver" ResourceKey="DepthHoverBrush" />
           <StaticResource x:Key="TabItemHeaderBackgroundUnselectedPressed" ResourceKey="DepthPressedBrush" />
+          <StaticResource x:Key="TabItemHeaderForegroundUnselected" ResourceKey="DepthTextBrush" />
+          <StaticResource x:Key="TabItemHeaderForegroundUnselectedPointerOver" ResourceKey="DepthTextBrush" />
+          <StaticResource x:Key="TabItemHeaderForegroundUnselectedPressed" ResourceKey="DepthTextBrush" />
           <StaticResource x:Key="DockTabHoverBackgroundBrush" ResourceKey="DepthHoverBrush" />
           <StaticResource x:Key="SystemControlBackgroundChromeMediumLowBrush" ResourceKey="DepthWellBrush" />
           <StaticResource x:Key="DataGridBackgroundBrush" ResourceKey="DepthWellBrush" />
@@ -314,6 +317,9 @@
           <StaticResource x:Key="TabItemHeaderBackgroundUnselected" ResourceKey="DepthTabBrush" />
           <StaticResource x:Key="TabItemHeaderBackgroundUnselectedPointerOver" ResourceKey="DepthHoverBrush" />
           <StaticResource x:Key="TabItemHeaderBackgroundUnselectedPressed" ResourceKey="DepthPressedBrush" />
+          <StaticResource x:Key="TabItemHeaderForegroundUnselected" ResourceKey="DepthTextBrush" />
+          <StaticResource x:Key="TabItemHeaderForegroundUnselectedPointerOver" ResourceKey="DepthTextBrush" />
+          <StaticResource x:Key="TabItemHeaderForegroundUnselectedPressed" ResourceKey="DepthTextBrush" />
           <StaticResource x:Key="DockTabHoverBackgroundBrush" ResourceKey="DepthHoverBrush" />
           <StaticResource x:Key="SystemControlBackgroundChromeMediumLowBrush" ResourceKey="DepthWellBrush" />
           <StaticResource x:Key="DataGridBackgroundBrush" ResourceKey="DepthWellBrush" />
