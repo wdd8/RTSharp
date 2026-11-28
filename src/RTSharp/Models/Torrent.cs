@@ -789,7 +789,7 @@ namespace RTSharp.Models
                     eta = m._eta;
                 if (m._createdOnDate != null && (created == null || m._createdOnDate < created))
                     created = m._createdOnDate;
-                if (m._addedOnDate < added)
+                if (m._addedOnDate > added)
                     added = m._addedOnDate;
                 if (m._finishedOnDate != null && (finished == null || m._finishedOnDate > finished))
                     finished = m._finishedOnDate;
