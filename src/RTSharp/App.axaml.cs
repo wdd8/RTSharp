@@ -517,6 +517,7 @@ public class App : Application
                 Resources["DataGridAlternatingRowBrush"] = null;
 
             Resources["TorrentListingStateIconsVisible"] = Look.TorrentListing.StateIcons;
+            Resources["TorrentListingRowHeight"] = (double)Look.TorrentListing.RowHeight;
 
             RequestedThemeVariant = Look.ThemeVariant switch {
                 Config.Models.Look.Variant.Light => ThemeVariant.Light,

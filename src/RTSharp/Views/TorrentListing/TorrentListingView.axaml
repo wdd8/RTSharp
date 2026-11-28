@@ -272,6 +272,7 @@
 					  SortingModel="{Binding SortingModel}"
 					  FilteringModel="{Binding FilteringModel}"
 					  SearchModel="{Binding SearchModel}"
+					  RowHeight="{DynamicResource TorrentListingRowHeight}"
 					  TextInput="EvGridTextInput"
 					  IsReadOnly="True"
 					  IsMultiSortEnabled="True"

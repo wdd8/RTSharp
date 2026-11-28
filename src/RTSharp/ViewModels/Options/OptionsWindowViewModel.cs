@@ -7,9 +7,6 @@ using CommunityToolkit.Mvvm.Input;
 
 using Microsoft.Extensions.DependencyInjection;
 
-using MsBox.Avalonia;
-using MsBox.Avalonia.Enums;
-
 using RTSharp.ViewModels.Options.Pages;
 
 namespace RTSharp.ViewModels.Options;
@@ -86,8 +83,6 @@ public partial class OptionsWindowViewModel : ObservableObject
         await config.Rewrite();
 
         Core.GlobalProxy.Instance.Apply(config.Proxy.Value);
-
-        await MessageBoxManager.GetMessageBoxStandard("RT# - Options", "Some changes may require a restart of RTSharp to take effect.", ButtonEnum.Ok, Icon.Info).ShowAsync();
     }
 
     [RelayCommand]

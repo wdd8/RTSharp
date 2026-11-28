@@ -17,6 +17,7 @@ using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 using RTSharp.Core;
 using RTSharp.Core.TorrentPolling;
@@ -37,15 +38,20 @@ namespace RTSharp.ViewModels
 {
     public class DataProvidersViewModel : ObservableViewModel
     {
-        private readonly bool SpeedChartEnabled;
+        private bool SpeedChartEnabled;
 
         public ObservableCollection<DataProviderItemViewModel> Items { get; } = new();
 
         public DataProvidersViewModel()
         {
             using (var scope = Core.ServiceProvider.CreateScope()) {
-                var config = scope.ServiceProvider.GetRequiredService<Config>();
-                SpeedChartEnabled = config.Look.Value.DataProviders.SpeedChartEnabled;
+                var lookMonitor = scope.ServiceProvider.GetRequiredService<IOptionsMonitor<Config.Models.Look>>();
+                SpeedChartEnabled = lookMonitor.CurrentValue.DataProviders.SpeedChartEnabled;
+                AddDisposable(lookMonitor.OnChange(look => Dispatcher.UIThread.Post(() => {
+                    SpeedChartEnabled = look.DataProviders.SpeedChartEnabled;
+                    foreach (var item in Items)
+                        item.SpeedChartEnabled = SpeedChartEnabled;
+                }))!);
             }
 
             AddDisposable(Plugins.DataProviders
@@ -197,7 +203,21 @@ namespace RTSharp.ViewModels
 
         public ICartesianAxis[] SpeedChartYAxes { get; }
 
-        public bool SpeedChartEnabled { get; }
+        [ObservableProperty]
+        public partial bool SpeedChartEnabled { get; set; }
+
+        partial void OnSpeedChartEnabledChanged(bool value)
+        {
+            if (value)
+                return;
+
+            PendingSpeedChartSamples.Clear();
+            DLSpeedChartValues.Clear();
+            UPSpeedChartValues.Clear();
+            CurrentSpeedChartMode = null;
+            SpeedChartWasIdle = true;
+            UpdateYAxisScale();
+        }
 
         [ObservableProperty]
         public partial string SpeedChartTopLabel { get; set; } = String.Empty;

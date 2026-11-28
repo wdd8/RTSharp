@@ -130,11 +130,12 @@ public partial class TorrentListingViewModel : ObservableViewModel
         this.TrackersViewModel = new(this);
 
         using (var scope = Core.ServiceProvider.CreateScope()) {
-            var config = scope.ServiceProvider.GetRequiredService<IOptions<Config.Models.Behavior>>();
-            SearchClearTimer = new DispatcherTimer(config.Value.SearchAsYouGoDelay, DispatcherPriority.Normal, (_, _) => {
+            var behaviorMonitor = scope.ServiceProvider.GetRequiredService<IOptionsMonitor<Config.Models.Behavior>>();
+            SearchClearTimer = new DispatcherTimer(behaviorMonitor.CurrentValue.SearchAsYouGoDelay, DispatcherPriority.Normal, (_, _) => {
                 CurrentSearchText = "";
                 SearchClearTimer!.Stop();
             });
+            AddDisposable(behaviorMonitor.OnChange(behavior => Dispatcher.UIThread.Post(() => SearchClearTimer.Interval = behavior.SearchAsYouGoDelay))!);
         }
 
         VisibleTorrents = TorrentPolling.Torrents.VisibleItems;

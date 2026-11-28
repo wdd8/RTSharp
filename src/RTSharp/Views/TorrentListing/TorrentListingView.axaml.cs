@@ -36,8 +36,6 @@ namespace RTSharp.Views.TorrentListing;
 
 public partial class TorrentListingView : VmUserControl<TorrentListingViewModel>
 {
-    private int RowHeight { get; set; }
-
     private static readonly Dictionary<string, (SolidColorBrush? Background, SolidColorBrush? AlternatingBackground, IBrush? Foreground)> RowBrushCache = new();
 
     private sealed record RowColoring(SolidColorBrush Background, IDisposable Binding);
@@ -98,8 +96,6 @@ public partial class TorrentListingView : VmUserControl<TorrentListingViewModel>
         foreach (var (key, detailsGrid) in DetailsGrids)
             detailsGrid.AttachedToVisualTree += (_, _) => RestoreDetailsGridState(key, detailsGrid);
 
-        RowHeight = config.Look.Value.TorrentListing?.RowHeight ?? 20;
-        grid.RowHeight = RowHeight;
         var savedHeights = config.UIState.Value.TorrentListingGridRowHeights;
 
         if (savedHeights != null && savedHeights.Length == ContentGrid.RowDefinitions.Count) {

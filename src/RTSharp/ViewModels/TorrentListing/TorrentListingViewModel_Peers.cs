@@ -27,6 +27,8 @@ namespace RTSharp.ViewModels.TorrentListing
     public partial class TorrentListingViewModel
     {
         static AsyncBulkheadPolicy? PeerInfoFetchQueue;
+        static int PeerInfoFetchQueueLimit;
+        static readonly Lock PeerInfoFetchQueueLock = new();
 
         private async Task PeersTasks(Models.Torrent Torrent, CancellationToken SelectionChange)
         {
@@ -48,9 +50,17 @@ namespace RTSharp.ViewModels.TorrentListing
 
         private async Task PeerInfoFetch(Channel<Models.Peer> PeerInfoFetches)
         {
+            AsyncBulkheadPolicy peerInfoFetchQueue;
             using (var scope = Core.ServiceProvider.CreateScope()) {
-                var config = scope.ServiceProvider.GetRequiredService<Config>();
-                PeerInfoFetchQueue ??= Policy.BulkheadAsync(config.Caching.Value.ConcurrentPeerCachingRequests);
+                var limit = scope.ServiceProvider.GetRequiredService<Config>().Caching.Value.ConcurrentPeerCachingRequests;
+
+                lock (PeerInfoFetchQueueLock) {
+                    if (PeerInfoFetchQueue == null || PeerInfoFetchQueueLimit != limit) {
+                        PeerInfoFetchQueue = Policy.BulkheadAsync(limit);
+                        PeerInfoFetchQueueLimit = limit;
+                    }
+                    peerInfoFetchQueue = PeerInfoFetchQueue;
+                }
             }
 
             var fetchingPeers = new ConcurrentHashSet<IPAddress>();
@@ -59,7 +69,7 @@ namespace RTSharp.ViewModels.TorrentListing
                 if (!fetchingPeers.Add(peer.IPPort.Address)) // could be different port
                     continue;
 
-                _ = PeerInfoFetchQueue.ExecuteAsync(async () => {
+                _ = peerInfoFetchQueue.ExecuteAsync(async () => {
                     using var innerScope = Core.ServiceProvider.CreateScope();
                     var favicons = innerScope.ServiceProvider.GetRequiredService<Core.Services.Favicon>();
                     var config = innerScope.ServiceProvider.GetRequiredService<Config>();
