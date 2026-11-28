@@ -178,6 +178,9 @@
           <StaticResource x:Key="DockTabActiveForegroundBrush" ResourceKey="DepthTextBrush" />
           <StaticResource x:Key="DockTabSelectedForegroundBrush" ResourceKey="DepthTextBrush" />
           <StaticResource x:Key="DockDocumentTabSelectedForegroundBrush" ResourceKey="DepthTextBrush" />
+          <!-- Hover only changes the tab background -->
+          <StaticResource x:Key="DockDocumentTabPointerOverForegroundBrush" ResourceKey="DepthTextBrush" />
+          <StaticResource x:Key="DockDocumentTabClosePointerOverForegroundBrush" ResourceKey="DepthTextBrush" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
@@ -347,6 +350,8 @@
           <StaticResource x:Key="DockTabActiveForegroundBrush" ResourceKey="DepthTextBrush" />
           <StaticResource x:Key="DockTabSelectedForegroundBrush" ResourceKey="DepthTextBrush" />
           <StaticResource x:Key="DockDocumentTabSelectedForegroundBrush" ResourceKey="DepthTextBrush" />
+          <StaticResource x:Key="DockDocumentTabPointerOverForegroundBrush" ResourceKey="DepthTextBrush" />
+          <StaticResource x:Key="DockDocumentTabClosePointerOverForegroundBrush" ResourceKey="DepthTextBrush" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
 
