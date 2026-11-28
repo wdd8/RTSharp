@@ -140,7 +140,8 @@ public partial class TorrentFilesViewModel : ObservableObject
                 CellTemplateKey = "FileSizeTemplate",
                 ColumnKey = nameof(Models.File.Size),
                 SortMemberPath = nameof(Models.File.Size),
-                Width = new DataGridLength(100)
+                Width = new DataGridLength(100),
+                CellStyleClasses = ["ExactSize"]
             },
             new DataGridTemplateColumnDefinition
             {
@@ -148,7 +149,8 @@ public partial class TorrentFilesViewModel : ObservableObject
                 CellTemplateKey = "FileDownloadedTemplate",
                 ColumnKey = nameof(Models.File.Downloaded),
                 SortMemberPath = nameof(Models.File.Downloaded),
-                Width = new DataGridLength(120)
+                Width = new DataGridLength(120),
+                CellStyleClasses = ["ExactDownloaded"]
             },
             new DataGridTemplateColumnDefinition
             {

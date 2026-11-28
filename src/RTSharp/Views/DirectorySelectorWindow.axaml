@@ -79,6 +79,12 @@
             SelectionChanged="EvSelectionChanged"
         >
 
+            <DataGrid.Styles>
+                <Style Selector="DataGridCell.ExactSize" x:DataType="models:FileSystemItem">
+                    <Setter Property="ToolTip.Tip" Value="{Binding Size, Mode=OneWay, StringFormat='{}{0:N0} bytes', TargetNullValue={x:Null}}" />
+                </Style>
+            </DataGrid.Styles>
+
             <DataGrid.ContextMenu>
                 <ContextMenu>
                     <MenuItem Header="Media_Info"
@@ -146,7 +152,7 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="Size" IsReadOnly="True" Binding="{Binding Size, Mode=OneWay, Converter={StaticResource SIDataSizeConverter}, TargetNullValue=''}" Width="100" />
+                <DataGridTextColumn Header="Size" IsReadOnly="True" Binding="{Binding Size, Mode=OneWay, Converter={StaticResource SIDataSizeConverter}, TargetNullValue=''}" Width="100" CellStyleClasses="ExactSize" />
                 <DataGridTextColumn Header="Last modified" IsReadOnly="True" Binding="{Binding LastModified, Mode=OneWay}" Width="170" />
                 <DataGridTemplateColumn Header="Torrents" IsReadOnly="True" Width="300">
                     <DataGridTemplateColumn.CellTemplate>

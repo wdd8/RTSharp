@@ -207,6 +207,7 @@ public partial class TorrentListingViewModel : ObservableViewModel
                     c.Width = new DataGridLength(70);
                     c.ColumnKey = nameof(Torrent.Size);
                     c.CustomSortComparer = Comparer<ulong>.Default;
+                    c.CellStyleClasses = ["ExactSize"];
                 }
             ),
             builder.Template(
@@ -230,6 +231,7 @@ public partial class TorrentListingViewModel : ObservableViewModel
                     c.Width = new DataGridLength(70);
                     c.ColumnKey = nameof(Torrent.Downloaded);
                     c.CustomSortComparer = Comparer<ulong>.Default;
+                    c.CellStyleClasses = ["ExactDownloaded"];
                 }
             ),
             builder.Text(
@@ -242,6 +244,7 @@ public partial class TorrentListingViewModel : ObservableViewModel
                     c.Width = new DataGridLength(70);
                     c.ColumnKey = nameof(Torrent.CompletedSize);
                     c.CustomSortComparer = Comparer<ulong>.Default;
+                    c.CellStyleClasses = ["ExactCompletedSize"];
                 }
             ),
             builder.Text(
@@ -254,6 +257,7 @@ public partial class TorrentListingViewModel : ObservableViewModel
                     c.Width = new DataGridLength(70);
                     c.ColumnKey = nameof(Torrent.Uploaded);
                     c.CustomSortComparer = Comparer<ulong>.Default;
+                    c.CellStyleClasses = ["ExactUploaded"];
                 }
             ),
             builder.Text(
@@ -266,6 +270,7 @@ public partial class TorrentListingViewModel : ObservableViewModel
                     c.Width = new DataGridLength(70);
                     c.ColumnKey = nameof(Torrent.RemainingSize);
                     c.CustomSortComparer = Comparer<ulong>.Default;
+                    c.CellStyleClasses = ["ExactRemainingSize"];
                 }
             ),
             builder.Text(

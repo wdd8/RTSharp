@@ -42,6 +42,18 @@
                     />
             </ContextMenu>
         </DataGrid.ContextMenu>
+        <DataGrid.Styles>
+            <Style Selector="DataGridCell.ExactDownloaded">
+                <Setter Property="ToolTip.Tip">
+                    <Template><TextBlock x:DataType="models:Peer" Text="{Binding Downloaded, Mode=OneWay, StringFormat='{}{0:N0} bytes'}" /></Template>
+                </Setter>
+            </Style>
+            <Style Selector="DataGridCell.ExactUploaded">
+                <Setter Property="ToolTip.Tip">
+                    <Template><TextBlock x:DataType="models:Peer" Text="{Binding Uploaded, Mode=OneWay, StringFormat='{}{0:N0} bytes'}" /></Template>
+                </Setter>
+            </Style>
+        </DataGrid.Styles>
         <DataGrid.Columns>
             <DataGridTemplateColumn Header="Icon" ColumnKey="Icon" CanUserSort="False">
                 <DataGridTemplateColumn.CellTemplate>
@@ -78,8 +90,8 @@
             </DataGridTemplateColumn>
             <DataGridTextColumn Header="DL Speed" ColumnKey="DLSpeed" x:DataType="models:Peer" Binding="{Binding DLSpeed, Mode=OneWay, Converter={StaticResource SIDataSpeedConverter}}" SortMemberPath="DLSpeed" />
             <DataGridTextColumn Header="UP Speed" ColumnKey="UPSpeed" x:DataType="models:Peer" Binding="{Binding UPSpeed, Mode=OneWay, Converter={StaticResource SIDataSpeedConverter}}" SortMemberPath="UPSpeed" />
-            <DataGridTextColumn Header="Downloaded" ColumnKey="Downloaded" x:DataType="models:Peer" Binding="{Binding Downloaded, Mode=OneWay, Converter={StaticResource SIDataSizeConverter}}" SortMemberPath="Downloaded" />
-            <DataGridTextColumn Header="Uploaded" ColumnKey="Uploaded" x:DataType="models:Peer" Binding="{Binding Uploaded, Mode=OneWay, Converter={StaticResource SIDataSizeConverter}}" SortMemberPath="Uploaded" />
+            <DataGridTextColumn Header="Downloaded" ColumnKey="Downloaded" x:DataType="models:Peer" Binding="{Binding Downloaded, Mode=OneWay, Converter={StaticResource SIDataSizeConverter}}" SortMemberPath="Downloaded" CellStyleClasses="ExactDownloaded" />
+            <DataGridTextColumn Header="Uploaded" ColumnKey="Uploaded" x:DataType="models:Peer" Binding="{Binding Uploaded, Mode=OneWay, Converter={StaticResource SIDataSizeConverter}}" SortMemberPath="Uploaded" CellStyleClasses="ExactUploaded" />
             <DataGridTextColumn Header="Peer DL Speed" ColumnKey="PeerDLSpeed" x:DataType="models:Peer" Binding="{Binding PeerDLSpeed, Mode=OneWay, Converter={StaticResource SIDataSpeedConverter}}" SortMemberPath="PeerDLSpeed" />
         </DataGrid.Columns>
     </DataGrid>

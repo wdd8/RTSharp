@@ -67,6 +67,18 @@
                 <TextBlock Text="{Binding ((models:File)Item).DownloadStrategy}" Margin="{DynamicResource DataGridCellTextBlockMargin}" VerticalAlignment="Center" />
             </DataTemplate>
         </DataGrid.Resources>
+        <DataGrid.Styles>
+            <Style Selector="DataGridCell.ExactSize">
+                <Setter Property="ToolTip.Tip">
+                    <Template><TextBlock x:DataType="dgh:HierarchicalNode" Text="{Binding ((models:File)Item).Size, Mode=OneWay, StringFormat='{}{0:N0} bytes'}" /></Template>
+                </Setter>
+            </Style>
+            <Style Selector="DataGridCell.ExactDownloaded">
+                <Setter Property="ToolTip.Tip">
+                    <Template><TextBlock x:DataType="dgh:HierarchicalNode" Text="{Binding ((models:File)Item).Downloaded, Mode=OneWay, StringFormat='{}{0:N0} bytes'}" /></Template>
+                </Setter>
+            </Style>
+        </DataGrid.Styles>
         <DataGrid.ContextMenu>
             <ContextMenu>
                 <MenuItem Header="Media_Info"

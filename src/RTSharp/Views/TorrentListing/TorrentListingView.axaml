@@ -380,6 +380,31 @@
 				  <Setter Property="BorderThickness" Value="1 0 0 0" />
 				  <Setter Property="BorderBrush" Value="DarkGray" />
 				</Style>
+				<Style Selector="DataGridCell.ExactSize">
+				  <Setter Property="ToolTip.Tip">
+					<Template><TextBlock x:DataType="models:Torrent" Text="{Binding Size, Mode=OneWay, StringFormat='{}{0:N0} bytes'}" /></Template>
+				  </Setter>
+				</Style>
+				<Style Selector="DataGridCell.ExactDownloaded">
+				  <Setter Property="ToolTip.Tip">
+					<Template><TextBlock x:DataType="models:Torrent" Text="{Binding Downloaded, Mode=OneWay, StringFormat='{}{0:N0} bytes'}" /></Template>
+				  </Setter>
+				</Style>
+				<Style Selector="DataGridCell.ExactCompletedSize">
+				  <Setter Property="ToolTip.Tip">
+					<Template><TextBlock x:DataType="models:Torrent" Text="{Binding CompletedSize, Mode=OneWay, StringFormat='{}{0:N0} bytes'}" /></Template>
+				  </Setter>
+				</Style>
+				<Style Selector="DataGridCell.ExactUploaded">
+				  <Setter Property="ToolTip.Tip">
+					<Template><TextBlock x:DataType="models:Torrent" Text="{Binding Uploaded, Mode=OneWay, StringFormat='{}{0:N0} bytes'}" /></Template>
+				  </Setter>
+				</Style>
+				<Style Selector="DataGridCell.ExactRemainingSize">
+				  <Setter Property="ToolTip.Tip">
+					<Template><TextBlock x:DataType="models:Torrent" Text="{Binding RemainingSize, Mode=OneWay, StringFormat='{}{0:N0} bytes'}" /></Template>
+				  </Setter>
+				</Style>
 			  </DataGrid.Styles>
 			</DataGrid>
 			<Border Grid.Row="1"
