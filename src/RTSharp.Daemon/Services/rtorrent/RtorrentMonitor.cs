@@ -1,9 +1,13 @@
 ﻿using BencodeNET.Objects;
 using BencodeNET.Parsing;
 
+using Microsoft.Extensions.Options;
+
+using RTSharp.Daemon.Services.ForwardProxy;
 using RTSharp.Shared.Utils;
 
 using System.Diagnostics;
+using System.Security;
 
 namespace RTSharp.Daemon.Services.rtorrent
 {
@@ -13,12 +17,14 @@ namespace RTSharp.Daemon.Services.rtorrent
         private readonly V1ToV2InfoHashCache Cache;
         private readonly ILogger<RtorrentMonitor> Logger;
         private readonly string InstanceKey;
+        private readonly ConfigModel Config;
 
-        public RtorrentMonitor(IServiceScopeFactory ScopeFactory, [ServiceKey] string InstanceKey, V1ToV2InfoHashCache Cache, ILogger<RtorrentMonitor> Logger)
+        public RtorrentMonitor(IServiceScopeFactory ScopeFactory, [ServiceKey] string InstanceKey, V1ToV2InfoHashCache Cache, IOptionsFactory<ConfigModel> Opts, ILogger<RtorrentMonitor> Logger)
         {
             this.InstanceKey = InstanceKey;
             this.ScopeFactory = ScopeFactory;
             this.Cache = Cache;
+            this.Config = Opts.Create(InstanceKey);
             this.Logger = Logger;
         }
 
@@ -69,6 +75,12 @@ namespace RTSharp.Daemon.Services.rtorrent
                 }
 
                 try {
+                    await UpdateTrackerProxy(scgi, scope, await version.IsV16(stoppingToken), stoppingToken);
+                } catch (Exception ex) when (!stoppingToken.IsCancellationRequested) {
+                    Logger.LogError(ex, "Failed to update the tracker proxy of rtorrent {Instance}", InstanceKey);
+                }
+
+                try {
                     await PopulateInfoHashCache(scgi, scope, await version.IsV16(stoppingToken), stoppingToken);
                 } catch (Exception ex) {
                     Logger.LogWarning(ex, "Failed to populate infohash cache");
@@ -78,6 +90,65 @@ namespace RTSharp.Daemon.Services.rtorrent
                     await proc.WaitForExitAsync(stoppingToken);
                 } catch (TaskCanceledException) { }
             }
+        }
+
+        /// <summary>
+        /// Points rtorrent to the tracker proxy when <see cref="ConfigModel.TrackerProxy"/> is set, otherwise removes the tracker proxy from rtorrent
+        /// </summary>
+        private async Task UpdateTrackerProxy(SCGICommunication Scgi, IServiceScope Scope, bool IsV16, CancellationToken StoppingToken)
+        {
+            var proxy = Scope.ServiceProvider.GetRequiredService<ForwardProxyService>();
+            var proxySetting = IsV16 ? "network.proxy.http" : "network.http.proxy_address";
+
+            var settings = Scope.ServiceProvider.GetRequiredKeyedService<SettingsService>(InstanceKey);
+            var current = await settings.GetSettings(
+                new SettingsService.SettingSpec(proxySetting, SCGI_DATA_TYPE.STRING, "Proxy"),
+                new SettingsService.SettingSpec("network.http.cacert", SCGI_DATA_TYPE.STRING, "CaCert"));
+            var url = current.GetValueOrDefault("Proxy") as string ?? "";
+            var isOurs = ForwardProxyService.IsOwnProxyUrl(url);
+
+            string set(string Method, string Value) =>
+                "<value><struct><member><name>methodName</name><value><string>" + Method + "</string></value></member><member><name>params</name><value><array><data><value><string></string></value><value><string>" + SecurityElement.Escape(Value) + "</string></value></data></array></value></member></struct></value>";
+
+            string calls;
+            if (Config.TrackerProxy) {
+                if (proxy.Port == null) {
+                    Logger.LogError("TrackerProxy is enabled for {Instance}, but we have no tracker proxy listener", InstanceKey);
+                    return;
+                }
+
+                if (url.Length != 0 && !isOurs) {
+                    Logger.LogWarning("rtorrent {Instance} is set to foreign proxy {url}, tracker proxy not possible", InstanceKey, url);
+                    return;
+                }
+
+                calls = set("network.http.cacert.set", proxy.BundlePath) + set(proxySetting + ".set", proxy.GetProxyUrl(Config.TrackerProxyHost));
+            } else {
+                if (!isOurs)
+                    return;
+
+                // rtorrent 0.16 rejects an empty HTTP proxy
+                if (IsV16) {
+                    Logger.LogWarning("rtorrent {Instance} is set to use tracker proxy, however it is disabled. Restart rtorrent to unbind proxy", InstanceKey);
+                    return;
+                }
+
+                calls = set(proxySetting + ".set", "");
+                if (current.GetValueOrDefault("CaCert") as string == proxy.BundlePath)
+                    calls += set("network.http.cacert.set", "");
+            }
+
+            using var response = await Scgi.Get("<?xml version=\"1.0\"?><methodCall><methodName>system.multicall</methodName><params><param><value><array><data>" +
+                calls +
+                "</data></array></value></param></params></methodCall>", StoppingToken);
+
+            var responseStr = XMLUtils.GetUtf8String(response.Body);
+            if (responseStr.Contains("faultCode", StringComparison.Ordinal))
+                Logger.LogError("{Instance}: Failed to set proxy {Response}", InstanceKey, responseStr);
+            else if (Config.TrackerProxy)
+                Logger.LogInformation("rtorrent {Instance}: Set tracker proxy", InstanceKey);
+            else
+                Logger.LogInformation("rtorrent {Instance}: Unset tracker proxy", InstanceKey);
         }
 
         private async Task PopulateInfoHashCache(SCGICommunication Scgi, IServiceScope Scope, bool IsV16, CancellationToken StoppingToken)

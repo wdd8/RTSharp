@@ -164,6 +164,23 @@ RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 [Install]
 WantedBy=multi-user.target
 """);
+
+    File.WriteAllText(Path.Combine(systemdDir, Consts.TrackerProxySocketFile),
+$$"""
+[Unit]
+Description=RTSharp Daemon tracker proxy
+StopPropagatedFrom={{Consts.ServiceFile}}
+
+[Socket]
+ListenStream=127.0.0.1:8190
+ListenStream=[::1]:8190
+BindIPv6Only=ipv6-only
+FileDescriptorName=tracker-proxy
+Service={{Consts.ServiceFile}}
+
+[Install]
+WantedBy=sockets.target {{Consts.ServiceFile}}
+""");
 }
 
 static void PackDeb(string Stage, Package Pkg, string Version, string Arch, string RuntimeDep, string OutFile)
@@ -232,7 +249,7 @@ systemctl daemon-reload || true
 
         var prerm = Path.Combine(debianDir, "prerm");
         File.WriteAllText(prerm,
-"""
+$$"""
 #!/bin/bash
 set -e
 
@@ -242,12 +259,9 @@ if [ "$1" != "remove" ]; then
     exit 0
 fi
 
-if systemctl is-active --quiet rtsharp-daemon 2>/dev/null; then
-    systemctl stop rtsharp-daemon || true
-fi
-if systemctl is-enabled --quiet rtsharp-daemon 2>/dev/null; then
-    systemctl disable rtsharp-daemon || true
-fi
+systemctl disable --now {{Consts.ServiceFile}} {{Consts.TrackerProxySocketFile}} || true
+
+echo "{{Consts.TrackerProxyRemovalHint}}"
 """);
         File.SetUnixFileMode(prerm, Consts.ExecMode);
     }
@@ -302,6 +316,7 @@ static void PackRpm(string Stage, Package Pkg, string Version, string Arch, stri
         spec.AppendLine("%dir /etc/rtsharp-daemon");
         spec.AppendLine($"%config(noreplace) /{Consts.ConfigFile}");
         spec.AppendLine($"/usr/lib/systemd/system/{Consts.ServiceFile}");
+        spec.AppendLine($"/usr/lib/systemd/system/{Consts.TrackerProxySocketFile}");
         spec.AppendLine();
         spec.AppendLine("%post");
         spec.AppendLine("systemctl daemon-reload || true");
@@ -309,7 +324,8 @@ static void PackRpm(string Stage, Package Pkg, string Version, string Arch, stri
         spec.AppendLine();
         spec.AppendLine("%preun");
         spec.AppendLine("if [ $1 -eq 0 ]; then");
-        spec.AppendLine("    systemctl --no-reload disable --now rtsharp-daemon || true");
+        spec.AppendLine($"    systemctl --no-reload disable --now {Consts.ServiceFile} {Consts.TrackerProxySocketFile} || true");
+        spec.AppendLine($"    echo \"{Consts.TrackerProxyRemovalHint}\"");
         spec.AppendLine("fi");
         spec.AppendLine();
         spec.AppendLine("%postun");
@@ -374,7 +390,8 @@ post_upgrade() {
 }
 
 pre_remove() {
-    systemctl --no-reload disable --now rtsharp-daemon || true
+    systemctl --no-reload disable --now {{Consts.ServiceFile}} {{Consts.TrackerProxySocketFile}} || true
+    echo "{{Consts.TrackerProxyRemovalHint}}"
 }
 
 post_remove() {
@@ -478,6 +495,8 @@ static class Consts
     public const string Url = "https://github.com/wdd8/RTSharp";
 
     public const string ServiceFile = "rtsharp-daemon.service";
+    public const string TrackerProxySocketFile = "rtsharp-daemon-tracker-proxy.socket";
+    public const string TrackerProxyRemovalHint = "Please ensure that torrent daemons pointed at RT# tracker proxy are reset if needed.";
     public const string ConfigFile = "etc/rtsharp-daemon/appsettings.json";
 
     public const string DesktopFile = "usr/share/applications/rtsharp.desktop";

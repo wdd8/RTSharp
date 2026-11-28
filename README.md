@@ -17,7 +17,7 @@ Daemon must be run in a linux environment.
 
 ### Getting started
 
-See [setting up data providers](docs/setup-dataproviders.md)
+See the [RT# help](https://wdd8.github.io/RTSharp/). On the server, follow [daemon installation](https://wdd8.github.io/RTSharp/daemoninstall.htm), [daemon configuration](https://wdd8.github.io/RTSharp/daemonconfig.htm) and [data provider configuration](https://wdd8.github.io/RTSharp/daemondp.htm), then in RT# [connect to the server](https://wdd8.github.io/RTSharp/servers.htm) and [add a data provider](https://wdd8.github.io/RTSharp/dataproviders.htm).
 
 ### Features
 
@@ -60,6 +60,7 @@ See [setting up data providers](docs/setup-dataproviders.md)
 |Prefill default save path|🟢Supported|🟢Supported|🟢Supported|
 |Pieces progress bar|🟢Supported|🟢Supported|🟢Supported|
 |Partial downloads|🟢Supported|🟢Supported|🟢Supported|
+|File priority|🟢Supported|🟢Supported|🟢Supported|
 |Add new tracker|🔴Unsupported by daemon|🟢Supported|🟢Supported|
 |Remove tracker|🔴Unsupported by daemon|🟢Supported|🟢Supported|
 |Replace tracker|🟡Hacky workaround*|🟢Supported|🟢Supported|
@@ -74,6 +75,7 @@ See [setting up data providers](docs/setup-dataproviders.md)
 |Daemon log inspection|🟡Supported*|🟢Supported|🟡Supported*|
 |Fast recheck|🟢Supported|🟢Supported|🟢Supported|
 |Magnet links|🟢Supported|🟢Supported|🟢Supported|
+|V2-only torrents|🔴Unsupported by daemon|🟢Supported|🔴Unsupported by daemon|
 |Move progress|🔴Not implemented|🟢Supported|🔴Not implemented|
 
 _* - not directly supported by torrent daemon_

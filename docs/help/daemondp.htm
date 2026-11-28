@@ -2,7 +2,7 @@
 <html>
 <head>
    <title>Data provider configuration</title>
-   <meta name="keywords" content="DataProviders,SCGIListen,SessionDir,LogFile,Uri,ApiKey,Username,Password,ConfigDir">
+   <meta name="keywords" content="DataProviders,SCGIListen,SessionDir,LogFile,Uri,ApiKey,Username,Password,ConfigDir,TrackerProxy,TrackerProxyHost,SSL_CERT_FILE,CURL_CA_BUNDLE">
    <link rel="stylesheet" type="text/css" href="help.css">
 </head>
 <body bgcolor="#FFFFFF">
@@ -38,6 +38,8 @@
 - SCGIListen: The IP end point of the SCGI socket, as configured by the scgi_port option of rtorrent<br>
 - SessionDir: Optional, overrides the session directory returned by rtorrent. This is useful when rtorrent runs in a file system that is not visible to the daemon (ie. in a container). It impacts the ability to get the .torrent files of the torrents<br>
 - LogFile: Optional, the log file of rtorrent, for streaming the logs to RT#. If you have rtorrent logging enabled, set this to the value of the log.open_file option<br>
+- TrackerProxy: Optional. Sends the HTTP and HTTPS tracker requests through the tracker proxy of the daemon (see the "Daemon configuration" chapter). The daemon sets network.proxy.http and network.http.cacert every time rtorrent starts. Note that UDP trackers are unaffected<br>
+- TrackerProxyHost: Optional, the host name or address rtorrent reaches the tracker proxy at, localhost by default<br>
 </div>
 
 <h3>2. qBittorrent:</h3>
@@ -45,8 +47,13 @@
 - Uri: The address of the qBittorrent WebUI, for example http://10.0.0.1:40000/<br>
 - ApiKey: The API key generated from the qBittorrent WebUI<br>
 - Username / Password: The credentials of the WebUI, if you don't use an API key<br>
+- TrackerProxy: Optional. Sends the tracker connections of qBittorrent through the tracker proxy of the daemon (see the "Daemon configuration" chapter). The daemon sets the proxy server of qBittorrent to SOCKS5 for BitTorrent purposes only, so HTTP, HTTPS, UDP trackers and DHT go through the proxy, and peer connections for data are unaffaced. uTP peer connections and incoming DHT requests are not compatible with a proxy and will seize to work.<br>
+- TrackerProxyHost: Optional, the host name or address qBittorrent reaches the tracker proxy at, localhost by default<br>
 </div>
 <p>The API key is superior to the username and password, we recommend you to use it whenever possible.</p>
+<p>With TrackerProxy, qBittorrent has to trust the CA bundle of the proxy. Add it to the qBittorrent service with <i>systemctl edit qbittorrent-nox@user</i> and restart qBittorrent:</p>
+<pre>[Service]
+Environment=SSL_CERT_FILE=/var/lib/rtsharp-daemon/tracker-proxy/bundle/ca-bundle.pem</pre>
 
 <h3>3. Transmission:</h3>
 <div class="list">
@@ -55,6 +62,10 @@
 - ConfigDir: Optional, overrides the config directory returned by Transmission, for the same reason as SessionDir of rtorrent<br>
 - LogFile: Optional, the log file of Transmission, for streaming the logs to RT#<br>
 </div>
+<p>To use tracker proxy with Transmission, some environment variables must be set manually. Add the proxy URL logged by the daemon and the CA bundle to the Transmission service with <i>systemctl edit transmission-daemon</i> and restart Transmission. Note that UDP trackers are unaffected and are not routed through proxy.</p>
+<pre>[Service]
+Environment=ALL_PROXY=socks5h://rtsharp:&lt;password&gt;@localhost:8190
+Environment=CURL_CA_BUNDLE=/var/lib/rtsharp-daemon/tracker-proxy/bundle/ca-bundle.pem</pre>
 
 <p class="note">* RTSharp.Daemon accesses the torrent data directly, so it should be run under the same user as your torrent daemons.</p>
 

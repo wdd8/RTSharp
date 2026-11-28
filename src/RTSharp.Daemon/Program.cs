@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 
 using RTSharp.Daemon.Services;
+using RTSharp.Daemon.Services.ForwardProxy;
 using RTSharp.Daemon.Utils;
 
 using System.Net;
@@ -50,6 +51,14 @@ public static class Program
         builder.Services.Configure<RTSharp.Daemon.Services.Prometheus.PrometheusOptions>(builder.Configuration.GetSection("Prometheus"));
         builder.Services.AddSingleton<RTSharp.Daemon.Services.Prometheus.PrometheusMetricsService>();
         builder.Services.AddHostedService(services => services.GetRequiredService<RTSharp.Daemon.Services.Prometheus.PrometheusMetricsService>());
+
+        builder.Services.Configure<TrackerProxyOptions>(builder.Configuration.GetSection("TrackerProxy"));
+        builder.Services.AddHttpForwarder();
+        builder.Services.AddSingleton<TrackerProxyMetrics>();
+        builder.Services.AddSingleton<TrackerDnsPreferences>();
+        builder.Services.AddSingleton<InterceptedTransport>();
+        builder.Services.AddSingleton<ForwardProxyService>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<ForwardProxyService>());
 
         foreach (var key in builder.Configuration.GetSection("DataProviders:rtorrent").GetChildren().Select(x => x.Key)) {
             builder.Services.Configure<RTSharp.Daemon.Services.rtorrent.ConfigModel>(key, builder.Configuration.GetSection("DataProviders:rtorrent:" + key));
@@ -198,8 +207,11 @@ public static class Program
             e.SetObserved();
         };
 
+        var forwardProxy = app.Services.GetRequiredService<ForwardProxyService>();
+
         PosixSignalRegistration.Create(PosixSignal.SIGHUP, context => {
             context.Cancel = true;
+            forwardProxy.Reload();
             if (!loadConfig()) {
                 Console.WriteLine("Failed to reload server configuration");
                 return;

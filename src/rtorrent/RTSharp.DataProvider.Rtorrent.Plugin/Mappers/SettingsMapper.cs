@@ -79,6 +79,7 @@ public static class SettingsMapper
                 SystemSocketsFilesMaxAlloc = In.SystemSocketsFilesMaxAlloc,
                 SystemSocketsHttpMinAlloc = In.SystemSocketsHttpMinAlloc,
                 SystemSocketsHttpMaxAlloc = In.SystemSocketsHttpMaxAlloc,
+                NetworkHttpMaxHostConnections = In.NetworkHttpMaxHostConnections,
 
                 OpenListeningPortSupported = !unsupported.Contains(nameof(RtorrentSettings.OpenListeningPort)),
                 LegacyConnectionLimitsSupported = !unsupported.Contains(nameof(RtorrentSettings.MaximumNumberOfOpenFiles)),
@@ -127,7 +128,8 @@ public static class SettingsMapper
             SystemSocketsFilesMinAlloc = In.Connection.SystemSocketsFilesMinAlloc,
             SystemSocketsFilesMaxAlloc = In.Connection.SystemSocketsFilesMaxAlloc,
             SystemSocketsHttpMinAlloc = In.Connection.SystemSocketsHttpMinAlloc,
-            SystemSocketsHttpMaxAlloc = In.Connection.SystemSocketsHttpMaxAlloc
+            SystemSocketsHttpMaxAlloc = In.Connection.SystemSocketsHttpMaxAlloc,
+            NetworkHttpMaxHostConnections = In.Connection.NetworkHttpMaxHostConnections
         };
 
         foreach (var advanced in In.Advanced) {

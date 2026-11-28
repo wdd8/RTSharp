@@ -2,7 +2,7 @@
 <html>
 <head>
    <title>Daemon configuration</title>
-   <meta name="keywords" content="RTSharp.Daemon,appsettings.json,ListenAddress,Certificate,AllowedClients,Prometheus,DLBandwidth,UPBandwidth,ScriptStorePath,DatabasePath">
+   <meta name="keywords" content="RTSharp.Daemon,appsettings.json,ListenAddress,Certificate,AllowedClients,Prometheus,DLBandwidth,UPBandwidth,ScriptStorePath,DatabasePath,TrackerProxy,tracker proxy,SOCKS5,UDP tracker,BEP-34,keep-alive,HTTP/2">
    <link rel="stylesheet" type="text/css" href="help.css">
 </head>
 <body bgcolor="#FFFFFF">
@@ -17,6 +17,8 @@
 <pre>openssl x509 -in public.pem -noout -fingerprint -sha256 | sed s/://g | cut -d= -f2</pre>
 <p>This is the thumbprint that you will enter in the Servers window of RT#.</p>
 
+<p class="warning"><b>Warning:</b> Granting access to RTSharp.Daemon is equivalent to granting shell access. The daemon implements a runtime scripting interface that can be used to perform any action, so add clients to AllowedClients with caution.</p>
+
 <h3>3. Modify the configuration:</h3>
 <p>Open appsettings.json, set the port in ListenAddress and add the thumbprint of your client certificate to AllowedClients (see the "Connecting to a server" chapter). Then restart the daemon.</p>
 
@@ -30,9 +32,34 @@
 <b>ScriptStorePath</b>: Folder where the installed scripts are stored. By default, a "scripts" folder in the state directory<br>
 <b>DatabasePath</b>: Absolute path of the database of the daemon. By default, rtsharp.db in the state directory<br>
 <b>DataProviders</b>: The torrent daemons served by this daemon, see the "Data provider configuration" chapter<br>
+<b>TrackerProxy</b>: Optional settings of the tracker proxy, see below<br>
 <b>Logging</b>: The standard log levels of the daemon<br>
 </div>
 <p>The state directory is the folder given by systemd in STATE_DIRECTORY, or the application folder otherwise.</p>
+
+<h2>Tracker proxy</h2>
+<p>Every announce and scrape, rtorrent and qBittorrent opens a new TCP connection, which also causes new TLS handshakes for HTTPS trackers every time. RT# daemon is able to host a SOCKS5 proxy that the torrent daemons can send their tracker traffic to. It forwards HTTP and HTTPS tracker requests over kept-alive connections, using HTTP/2 when the tracker supports it, which saves thousands of handshakes per hour on servers with many torrents.</p>
+<p>To read HTTPS requests, the proxy answers them with certificates of its own certificate authority (CA). The certificate is combined with the system CA bundle into tracker-proxy/bundle/ca-bundle.pem, which is for the torrent daemons to trust.</p>
+<p>Note that qBittorrent uTP peer connections and incoming DHT requests do not work with tracker proxy, and rtorrent & Transmission UDP trackers are not routed through proxy.</p>
+<p>The proxy also follows the BEP-34 standard which might alter the behavior of certain trackers.</p>
+<p>The proxy is disabled by default, set Enabled to true to start it. The installed package runs the proxy on 127.0.0.1:8190 and [::1]:8190 with the rtsharp-daemon-tracker-proxy.socket systemd unit, which is disabled by default. To enable it:</p>
+<pre>systemctl stop rtsharp-daemon
+systemctl enable rtsharp-daemon-tracker-proxy.socket
+systemctl start rtsharp-daemon</pre>
+<p>Enable TrackerProxy on a data provider to point it to the proxy, see the "Data provider configuration" chapter. These settings change how the proxy works:</p>
+<div class="list">
+<b>Enabled</b>: Starts the proxy, false by default<br>
+<b>SystemCaBundle</b>: The system CA bundle combined with the proxy CA, /etc/ssl/certs/ca-certificates.crt by default<br>
+<b>BindIPv4 / BindIPv6</b>: Optional local addresses of the connections and datagrams to the trackers, for servers that announce from a specific interface<br>
+<b>Listen</b>: End points of the proxy when systemd unit is not in use, for example [ "127.0.0.1:8190", "[::1]:8190" ]<br>
+</div>
+<p>All end points of the proxy must use the same port. Each data provider reaches the proxy at its TrackerProxyHost.</p>
+<div class="list">
+- Installed package, torrent daemon in a container on the default bridge network: add ListenStream=172.17.0.1:8190 and FreeBind=yes to the [Socket] section with <i>systemctl edit rtsharp-daemon-tracker-proxy.socket</i>, and set TrackerProxyHost to 172.17.0.1.<br>
+- Daemon in a container: set Listen to [ "[::]:8190" ] (or [ "0.0.0.0:8190" ] when the container network has no IPv6), and TrackerProxyHost to the service name of the daemon container<br>
+</div>
+
+<p class="warning"><b>Warning:</b> Do not expose tracker proxy to outside internet.</p>
 
 <h2>Prometheus metrics</h2>
 <p>Optionally, you can enable Prometheus in appsettings.json to expose the upload and download totals of each tracker at the configured Path (default /metrics). PollInterval controls how often the daemon refreshes these metrics. The following metrics are exposed:</p>
@@ -42,8 +69,19 @@
 - rtsharp_data_provider_torrent_fetch_duration_seconds<br>
 - rtsharp_tracker_metrics_last_refresh_timestamp_seconds<br>
 </div>
+<p>The tracker proxy adds metrics of incoming and outgoing requests, by tracker host:</p>
+<div class="list">
+- rtsharp_tracker_proxy_incoming_connects_total: SOCKS5 CONNECTs of the torrent daemons by the scheme inside (http, https) and result (intercepted, unauthorized, malformed, denied, untrusted_ca, tls_failed)<br>
+- rtsharp_tracker_proxy_incoming_requests_total: Requests of the torrent daemons by tracker, type (announce, scrape, other), tracker scheme and result (success, tracker_error, proxy_error, rejected)<br>
+- rtsharp_tracker_proxy_outgoing_requests_total: Requests to the trackers by tracker, type, protocol between the proxy and tracker, address family and result (success, http_error, failed)<br>
+- rtsharp_tracker_proxy_outgoing_errors_total: Failed requests to trackers by tracker and error<br>
+- rtsharp_tracker_proxy_outgoing_request_duration_seconds: Time of the answered requests to the trackers by tracker and protocol<br>
+- rtsharp_tracker_proxy_outgoing_connections_opened_total / rtsharp_tracker_proxy_outgoing_connections_open: Connections to the trackers by tracker and address family.<br>
+- rtsharp_tracker_proxy_udp_datagrams_total: Datagrams of the UDP relay by tracker, type (connect, announce, scrape, other), direction (out to the tracker, in from it), address family and result (forwarded, tracker_error, denied, unresolved, dropped, failed)<br>
+- rtsharp_tracker_proxy_udp_associations_open: UDP relays of the torrent daemons that are currently open<br>
+- rtsharp_tracker_proxy_dns_preferences_total: BEP-34 decisions by tracker and result (allow, redirect, deny, none, lookup_failed)<br>
+</div>
 
-<p class="note">* Granting access to RTSharp.Daemon is equivalent to granting shell access. The daemon implements a runtime scripting interface that can be used to perform any action, so add clients to AllowedClients with caution.</p>
-
+<p class="warning"><b>Warning:</b> Granting access to RTSharp.Daemon is equivalent to granting shell access. The daemon implements a runtime scripting interface that can be used to perform any action, so add clients to AllowedClients with caution.</p>
 </body>
 </html>

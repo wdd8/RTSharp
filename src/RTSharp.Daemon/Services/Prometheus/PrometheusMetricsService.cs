@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 
 using RTSharp.Daemon.Exceptions;
 using RTSharp.Daemon.GRPCServices.DataProvider;
+using RTSharp.Daemon.Services.ForwardProxy;
 using RTSharp.Daemon.Services.TorrentPoll;
 using RTSharp.Daemon.Utils;
 using RTSharp.Shared.Utils;
@@ -14,6 +15,7 @@ namespace RTSharp.Daemon.Services.Prometheus;
 
 public class PrometheusMetricsService(
     RegisteredDataProviders RegisteredDataProviders,
+    TrackerProxyMetrics TrackerProxyMetrics,
     IOptionsMonitor<PrometheusOptions> Options,
     ILogger<PrometheusMetricsService> Logger) : BackgroundService
 {
@@ -95,7 +97,9 @@ public class PrometheusMetricsService(
 
     public string Render()
     {
-        return MetricsText;
+        var sb = new StringBuilder(MetricsText);
+        TrackerProxyMetrics.Render(sb);
+        return sb.ToString();
     }
 
     private static string Render(DataProviderMetrics[] dataProviderMetrics, DateTimeOffset updatedAt)
@@ -235,7 +239,7 @@ public class PrometheusMetricsService(
         sb.Append("\"}");
     }
 
-    private static void AppendEscapedLabelValue(StringBuilder sb, string value)
+    internal static void AppendEscapedLabelValue(StringBuilder sb, string value)
     {
         foreach (var c in value) {
             switch (c) {

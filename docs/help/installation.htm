@@ -8,7 +8,7 @@
 <body bgcolor="#FFFFFF">
 
 <h2>Requirements:</h2>
-<p>RT# is built on .NET 10. There are two flavors of each release: the regular version which requires the .NET 10 runtime to be installed on your computer, and the self-contained version which includes everything it needs to run and therefore does not require any installation of .NET.</p>
+<p>RT# is built on .NET. There are two flavors of each release: the regular version which requires the .NET runtime to be installed on your computer, and the self-contained version which includes everything it needs to run and therefore does not require any installation of .NET.</p>
 
 <p>The Linux packages always use the regular version and declare the .NET runtime as a dependency, so your package manager installs it for you.</p>
 
@@ -21,7 +21,7 @@
 <h2>Application:</h2>
 <p><b>Windows and macOS:</b> just extract the release archive into a folder of your choosing and start RTSharp (RTSharp.exe on Windows). There is no setup program.</p>
 
-<p><b>Linux:</b> install the client package with your package manager. The package installs the application to /usr/lib/rtsharp and creates the <code>rtsharp</code> command. Start RT# by running <code>rtsharp</code> in a terminal. No menu entry is created. The package recommends mpv (torrent file preview) and xchm (CHM help viewer); pacman lists them as optional dependencies instead.</p>
+<p><b>Linux:</b> install the client package with your package manager. The package installs the application to /usr/lib/rtsharp and creates the <code>rtsharp</code> command. Start RT# by running <code>rtsharp</code> in a terminal. No menu entry is created. Is is recommended to have mpv (torrent file preview) and xchm (CHM help viewer) installed.</p>
 
 <p>The first time you run RT#, you will be asked if you want to generate a new client certificate. A client certificate is required to communicate with the daemon. Unless you have one of your own, answer "Yes".</p>
 

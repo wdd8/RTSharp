@@ -82,6 +82,7 @@ namespace RTSharp.Daemon.Services.rtorrent
                 ret.Add(new SettingSpec("system.sockets.files.max_alloc", SCGI_DATA_TYPE.I8, nameof(RtorrentSettings.SystemSocketsFilesMaxAlloc)));
                 ret.Add(new SettingSpec("system.sockets.http.min_alloc", SCGI_DATA_TYPE.I8, nameof(RtorrentSettings.SystemSocketsHttpMinAlloc)));
                 ret.Add(new SettingSpec("system.sockets.http.max_alloc", SCGI_DATA_TYPE.I8, nameof(RtorrentSettings.SystemSocketsHttpMaxAlloc)));
+                ret.Add(new SettingSpec("network.http.max_host_connections", SCGI_DATA_TYPE.I8, nameof(RtorrentSettings.NetworkHttpMaxHostConnections)));
 
                 ret.Add(new SettingSpec("dht.override_port", SCGI_DATA_TYPE.I8, nameof(RtorrentSettings.DhtPort)));
 

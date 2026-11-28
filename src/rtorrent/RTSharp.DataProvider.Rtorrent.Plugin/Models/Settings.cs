@@ -65,6 +65,8 @@ namespace RTSharp.DataProvider.Rtorrent.Plugin.Models
         public partial long SystemSocketsHttpMinAlloc { get; set; }
         [ObservableProperty]
         public partial long SystemSocketsHttpMaxAlloc { get; set; }
+        [ObservableProperty]
+        public partial long NetworkHttpMaxHostConnections { get; set; }
 
         [ObservableProperty]
         public partial bool OpenListeningPortSupported { get; set; } = true;

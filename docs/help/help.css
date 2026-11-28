@@ -48,6 +48,18 @@ p.note {
     font-style: italic;
 }
 
+/* Boxed warning inside the text */
+p.warning {
+    border: 2px solid #FF0000;
+    background-color: #FFFFE0;
+    padding: 6px 8px;
+    font-weight: bold;
+}
+
+p.warning b {
+    color: #FF0000;
+}
+
 pre, code {
     font-family: "Courier New", Courier;
     font-size: 9pt;

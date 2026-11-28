@@ -13,4 +13,14 @@ public record ConfigModel
     /// <see cref="Username"/>/<see cref="Password"/> authentication.
     /// </summary>
     public string? ApiKey { get; init; }
+
+    /// <summary>
+    /// Tracker proxy enabled/disabled
+    /// </summary>
+    public bool TrackerProxy { get; init; }
+
+    /// <summary>
+    /// Target tracker proxy host
+    /// </summary>
+    public string TrackerProxyHost { get; init; } = "localhost";
 }

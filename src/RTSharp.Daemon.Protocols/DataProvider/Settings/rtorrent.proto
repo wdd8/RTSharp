@@ -68,6 +68,7 @@ message RtorrentSettings {
     int64 SystemSocketsFilesMaxAlloc = 46; // system.sockets.files.max_alloc
     int64 SystemSocketsHttpMinAlloc = 47; // system.sockets.http.min_alloc
     int64 SystemSocketsHttpMaxAlloc = 48; // system.sockets.http.max_alloc
+    int64 NetworkHttpMaxHostConnections = 50; // network.http.max_host_connections
 
     repeated string UnsupportedSettings = 49;
 }

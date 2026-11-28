@@ -2,7 +2,7 @@
 <html>
 <head>
    <title>Torrent daemons</title>
-   <meta name="keywords" content="rtorrent,qBittorrent,Transmission,Daemons,Capabilities,Architecture">
+   <meta name="keywords" content="rtorrent,qBittorrent,Transmission,Daemons,Architecture">
    <link rel="stylesheet" type="text/css" href="help.css">
 </head>
 <body bgcolor="#FFFFFF">
@@ -23,30 +23,6 @@
 
 <h3>3. Transmission:</h3>
 <p>RT# connects to the RPC interface of Transmission with a username and a password. Transmission also has native delta changes.</p>
-
-<h2>Supported features</h2>
-<p>Not all features are available with all daemons, this is due to the daemon itself and not to RT#. When a feature is not supported, the corresponding menu item is disabled:</p>
-
-<table class="grid">
-<tr><th>Feature</th><th>rtorrent</th><th>qBittorrent</th><th>Transmission</th></tr>
-<tr><td>Start / Recheck / Reannounce</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
-<tr><td>Pause</td><td>Yes</td><td>Yes</td><td>No</td></tr>
-<tr><td>Stop</td><td>Yes</td><td>No</td><td>Yes</td></tr>
-<tr><td>Labels</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
-<tr><td>Move download directory</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
-<tr><td>Download sequentially</td><td>No</td><td>Yes</td><td>Yes (4.1.0 or later)</td></tr>
-<tr><td>File priority</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
-<tr><td>Add peer</td><td>Yes</td><td>Yes</td><td>No</td></tr>
-<tr><td>Ban peer</td><td>Yes</td><td>Yes</td><td>No</td></tr>
-<tr><td>Add a new tracker</td><td>No</td><td>No</td><td>Yes</td></tr>
-<tr><td>Remove tracker</td><td>No</td><td>Yes</td><td>Yes</td></tr>
-<tr><td>Replace tracker</td><td>Yes*</td><td>Yes</td><td>Yes</td></tr>
-<tr><td>Daemon logs</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
-<tr><td>All-time statistics</td><td>No</td><td>Yes</td><td>Yes</td></tr>
-<tr><td>V2-only torrents</td><td>No</td><td>Yes</td><td>No</td></tr>
-</table>
-
-<p class="note">* rtorrent cannot replace a tracker in place, the torrent is removed, modified and added again. See the "Mass tracker rewrite" chapter for more details.</p>
 
 </body>
 </html>

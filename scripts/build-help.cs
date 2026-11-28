@@ -5,22 +5,33 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 
 /*
- * Compiles the HTML pages of docs/help into a CHM help file.
+ * Compiles the HTML pages of docs/help into a CHM help file, or with --html writes them to a folder as a
+ * web site with an index.html contents page.
  *
- * Requires chmcmd, the Free Pascal CHM compiler: `apt install fp-utils` on Debian/Ubuntu, Free Pascal
- * installer on Windows.
+ * CHM requires chmcmd, the Free Pascal CHM compiler: `apt install fp-utils` on Debian/Ubuntu, Free
+ * Pascal installer on Windows.
  */
 
-if (args.Length is < 1 or > 2) {
+var site = args is ["--html", _];
+if (!site && (args.Length is < 1 or > 2 || args[0] == "--html")) {
     Console.Error.WriteLine("Usage: dotnet run scripts/build-help.cs -- <output .chm> [chmcmd path]");
+    Console.Error.WriteLine("       dotnet run scripts/build-help.cs -- --html <output dir>");
     return 1;
 }
 
 var repoDir = Path.GetDirectoryName(AppContext.GetData("EntryPointFileDirectoryPath") as string ?? throw new Exception("Must be run as a file-based app"))!;
 var srcDir = Path.Combine(repoDir, "docs", "help");
-var stage = Directory.CreateTempSubdirectory("rtsharp-help-").FullName;
-var outFile = Path.GetFullPath(args[0]);
-var chmcmd = args.Length == 2 ? args[1] : "chmcmd";
+
+string stage;
+if (site) {
+    stage = Path.GetFullPath(args[1]);
+    if (Directory.Exists(stage) && Directory.EnumerateFileSystemEntries(stage).Any()) {
+        Console.Error.WriteLine($"{stage} is not empty");
+        return 1;
+    }
+    Directory.CreateDirectory(stage);
+} else
+    stage = Directory.CreateTempSubdirectory("rtsharp-help-").FullName;
 
 var project = JsonSerializer.Deserialize(File.ReadAllText(Path.Combine(srcDir, "help.json")), HelpJsonContext.Default.HelpProject)
     ?? throw new Exception("help.json is empty");
@@ -51,12 +62,8 @@ if (missing.Count != 0) {
     return 1;
 }
 
-var toc = new StringBuilder();
-toc.AppendLine("<!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML//EN\">");
-toc.AppendLine("<HTML><HEAD></HEAD><BODY>");
-AppendTocEntries(toc, contents, 0);
-toc.AppendLine("</BODY></HTML>");
-File.WriteAllText(Path.Combine(stage, "toc.hhc"), toc.ToString());
+// The web site has no contents pane, so Top leads to the contents page instead of the default topic
+var topFile = site ? "index.html" : project.DefaultTopic;
 
 var pages = new List<(string Title, string File)>();
 CollectPages(contents, pages);
@@ -77,23 +84,41 @@ for (var x = 0; x < pages.Count; x++) {
     var nav = new List<string>();
     if (x != 0)
         nav.Add(Link("Previous", pages[x - 1].File));
-    nav.Add(Link("Top", project.DefaultTopic));
+    nav.Add(Link("Top", topFile));
     if (x != pages.Count - 1)
         nav.Add(Link("Next", pages[x + 1].File));
 
-    var header = $"""
-
-        <table width="100%" border="0" cellspacing="0" cellpadding="2" bgcolor="#80FFFF">
-          <tr>
-            <td align="left"><span style="font-family:Helvetica,Arial; font-size:12pt; color:#000000"><b>{WebUtility.HtmlEncode(title)}</b></span></td>
-            <td align="right"><font face="Arial" size="2">{String.Join("&nbsp;\n", nav)}</font></td>
-          </tr>
-        </table>
-        <br><br>
-
-        """;
-    File.WriteAllText(path, html.Insert(bodyEnd + 1, header));
+    File.WriteAllText(path, html.Insert(bodyEnd + 1, TitleBar(title, nav)));
 }
+
+if (site) {
+    var contentsPage = new StringBuilder();
+    contentsPage.AppendLine("<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 3.2 Final//EN\">");
+    contentsPage.AppendLine("<html>");
+    contentsPage.AppendLine("<head>");
+    contentsPage.AppendLine($"   <title>{WebUtility.HtmlEncode(project.Title)}</title>");
+    contentsPage.AppendLine("   <link rel=\"stylesheet\" type=\"text/css\" href=\"help.css\">");
+    contentsPage.AppendLine("</head>");
+    contentsPage.AppendLine("<body bgcolor=\"#FFFFFF\">");
+    contentsPage.Append(TitleBar(project.Title, []));
+    AppendContentsList(contentsPage, contents, 0);
+    contentsPage.AppendLine("</body>");
+    contentsPage.AppendLine("</html>");
+    File.WriteAllText(Path.Combine(stage, "index.html"), contentsPage.ToString());
+
+    Console.WriteLine($"Wrote {files.Count + 1} files to {stage}");
+    return 0;
+}
+
+var outFile = Path.GetFullPath(args[0]);
+var chmcmd = args.Length == 2 ? args[1] : "chmcmd";
+
+var toc = new StringBuilder();
+toc.AppendLine("<!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML//EN\">");
+toc.AppendLine("<HTML><HEAD></HEAD><BODY>");
+AppendTocEntries(toc, contents, 0);
+toc.AppendLine("</BODY></HTML>");
+File.WriteAllText(Path.Combine(stage, "toc.hhc"), toc.ToString());
 
 // Keyword -> (page title, file) for every page declaring keywords
 var keywords = new SortedDictionary<string, List<(string Title, string File)>>(StringComparer.OrdinalIgnoreCase);
@@ -257,6 +282,35 @@ static void AppendTocEntries(StringBuilder Sb, List<TocEntry> Entries, int Depth
             AppendTocEntries(Sb, entry.Children, Depth + 1);
     }
     Sb.AppendLine($"{indent}</UL>");
+}
+
+static string TitleBar(string Title, List<string> Nav) => $"""
+
+    <table width="100%" border="0" cellspacing="0" cellpadding="2" bgcolor="#80FFFF">
+      <tr>
+        <td align="left"><span style="font-family:Helvetica,Arial; font-size:12pt; color:#000000"><b>{WebUtility.HtmlEncode(Title)}</b></span></td>
+        <td align="right"><font face="Arial" size="2">{String.Join("&nbsp;\n", Nav)}</font></td>
+      </tr>
+    </table>
+    <br><br>
+
+    """;
+
+static void AppendContentsList(StringBuilder Sb, List<TocEntry> Entries, int Depth)
+{
+    var indent = new string(' ', Depth * 2);
+    Sb.AppendLine($"{indent}<ul>");
+    foreach (var entry in Entries) {
+        var title = WebUtility.HtmlEncode(entry.Title);
+        Sb.Append($"{indent}  <li>{(entry.File == null ? title : $"<a href=\"{WebUtility.HtmlEncode(entry.File)}\">{title}</a>")}");
+        if (entry.Children is { Count: > 0 }) {
+            Sb.AppendLine();
+            AppendContentsList(Sb, entry.Children, Depth + 2);
+            Sb.Append($"{indent}  ");
+        }
+        Sb.AppendLine("</li>");
+    }
+    Sb.AppendLine($"{indent}</ul>");
 }
 
 record HelpProject(string Title, string DefaultTopic, List<TocEntry> Contents);

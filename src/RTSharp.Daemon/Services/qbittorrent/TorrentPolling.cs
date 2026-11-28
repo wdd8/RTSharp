@@ -134,6 +134,10 @@ public sealed class TorrentPolling([ServiceKey] string InstanceKey, IServiceProv
             var client = await backend.Init();
             var data = await client.GetPartialDataAsync(PollResponseId, CancellationToken);
 
+            // Full update starts every session with qBittorrent, including restarts
+            if (data.FullUpdate)
+                await backend.OnDaemonRestart(client, CancellationToken);
+
             if (!data.FullUpdate && LastSnapshot != null && ActiveMoves.Count == 0 && RequestedMoves.IsEmpty && (data.TorrentsChanged?.Count ?? 0) == 0 && (data.TorrentsRemoved?.Count ?? 0) == 0) {
                 PollResponseId = data.ResponseId;
                 return new HistoryEntry(DateTime.UtcNow, LastSnapshot);
