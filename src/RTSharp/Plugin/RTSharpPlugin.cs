@@ -176,6 +176,8 @@ public class RTSharpPlugin : IPluginHost
 
     public IDisposable HookTorrentListingEvLoadingRow(Action<object, DataGridRowEventArgs> fx) => Plugin.Plugins.Hook(Plugin.Plugins.HookType.TorrentListing_EvLoadingRow, fx);
     public IDisposable HookTorrentListingEvLoadingCell(string ColumnKey, Action<object, DataGridCell> fx) => Plugin.Plugins.HookLoadingCell(ColumnKey, fx);
+    public IDisposable RegisterTorrentListingFilter(string Key, Func<string, Func<Torrent, bool>> CreatePredicate) => Plugin.Plugins.RegisterTorrentListingFilter(Key, CreatePredicate);
+    public void RefreshTorrentListingFilter() => Dispatcher.UIThread.Post(Core.TorrentPolling.TorrentPolling.Torrents.Rebuild);
 
     /// <summary>
     /// ViewModels.AddTorrentViewModel
@@ -190,7 +192,7 @@ public class RTSharpPlugin : IPluginHost
             .ForContext("PluginGuid", Instance?.GUID.ToString() ?? "?")
             .ForContext(Constants.SourceContextPropertyName, Config.Plugin.Name);
 
-    public IReadOnlyCollection<Torrent> Torrents => [.. Core.TorrentPolling.TorrentPolling.Torrents.GetSnapshot().Select(x => x.ToPluginModel())];
+    public IReadOnlyCollection<Torrent> Torrents => [.. Core.TorrentPolling.TorrentPolling.Torrents.GetSnapshot().Select(x => x.GetPluginModel())];
 
     public IReadOnlyCollection<IPluginHost> Plugins => [.. Plugin.Plugins.LoadedPlugins.ToArray() ];
 

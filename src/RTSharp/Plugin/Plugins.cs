@@ -53,6 +53,10 @@ public static class Plugins
     private static FrozenDictionary<string, Action<object, DataGridCell>[]> CellHooksByColumn = new Dictionary<string, Action<object, DataGridCell>[]>().ToFrozenDictionary();
     private static readonly Lock CellHooksByColumnLock = new();
 
+    private static FrozenDictionary<string, Func<string, Func<Shared.Abstractions.Torrent, bool>>> TorrentListingFilters =
+        new Dictionary<string, Func<string, Func<Shared.Abstractions.Torrent, bool>>>().ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+    private static readonly Lock TorrentListingFiltersLock = new();
+
     static Plugins()
     {
         Hooks = new object[Enum.GetValues<HookType>().Length][];
@@ -94,6 +98,34 @@ public static class Plugins
         var dict = Volatile.Read(ref CellHooksByColumn);
         return dict.TryGetValue(ColumnKey, out var hooks) ? hooks : Array.Empty<Action<object, DataGridCell>>();
     }
+
+    public static IDisposable RegisterTorrentListingFilter(string Key, Func<string, Func<Shared.Abstractions.Torrent, bool>> CreatePredicate)
+    {
+        if (Key.Length == 0 || Key.Contains(':') || Key.Contains(' '))
+            throw new ArgumentException("Filter key must be a single word without a colon", nameof(Key));
+
+        lock (TorrentListingFiltersLock) {
+            var newDict = new Dictionary<string, Func<string, Func<Shared.Abstractions.Torrent, bool>>>(Volatile.Read(ref TorrentListingFilters), StringComparer.OrdinalIgnoreCase);
+            if (!newDict.TryAdd(Key, CreatePredicate))
+                throw new InvalidOperationException($"Torrent listing filter {Key} is already registered");
+            Volatile.Write(ref TorrentListingFilters, newDict.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase));
+        }
+
+        return Disposable.Create(() => {
+            lock (TorrentListingFiltersLock) {
+                var current = Volatile.Read(ref TorrentListingFilters);
+                if (!current.TryGetValue(Key, out var existing) || existing != CreatePredicate)
+                    return;
+
+                var newDict = new Dictionary<string, Func<string, Func<Shared.Abstractions.Torrent, bool>>>(current, StringComparer.OrdinalIgnoreCase);
+                newDict.Remove(Key);
+                Volatile.Write(ref TorrentListingFilters, newDict.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase));
+            }
+        });
+    }
+
+    internal static bool TryGetTorrentListingFilter(ReadOnlySpan<char> Key, [MaybeNullWhen(false)] out Func<string, Func<Shared.Abstractions.Torrent, bool>> CreatePredicate) =>
+        Volatile.Read(ref TorrentListingFilters).GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(Key, out CreatePredicate);
 
     public static IDisposable Hook<T>(HookType type, Func<T, ValueTask> fx)
     {

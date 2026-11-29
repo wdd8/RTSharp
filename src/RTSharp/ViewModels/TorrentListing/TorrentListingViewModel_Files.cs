@@ -158,7 +158,7 @@ namespace RTSharp.ViewModels.TorrentListing
         {
             ChannelReader<TorrentFilesUpdate> reader;
             try {
-                reader = await current.DataOwner.Instance.GetFileChanges(current.ToPluginModel(), config.Behavior.Value.FilesPollingInterval, selectionChange);
+                reader = await current.DataOwner.Instance.GetFileChanges(current.GetPluginModel(), config.Behavior.Value.FilesPollingInterval, selectionChange);
             } catch {
                 return;
             }
@@ -196,7 +196,7 @@ namespace RTSharp.ViewModels.TorrentListing
 
                 TorrentFiles files;
                 try {
-                    files = (await current.DataOwner.Instance.GetFiles(new List<Torrent> { current.ToPluginModel() }, selectionChange)).FirstOrDefault().Value;
+                    files = (await current.DataOwner.Instance.GetFiles(new List<Torrent> { current.GetPluginModel() }, selectionChange)).FirstOrDefault().Value;
 
                     if (files == default)
                         goto end;
@@ -244,7 +244,7 @@ end:
                         PiecesChanges.Writer.TryWrite((current, pieces));
                     } else {
                         try {
-                            pieces = (await current!.DataOwner.Instance.GetPieces(new List<Torrent> { current.ToPluginModel() }, selectionChange)).FirstOrDefault().Value;
+                            pieces = (await current!.DataOwner.Instance.GetPieces(new List<Torrent> { current.GetPluginModel() }, selectionChange)).FirstOrDefault().Value;
 
                             if (pieces == null)
                                 goto end;

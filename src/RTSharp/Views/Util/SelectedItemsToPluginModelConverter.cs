@@ -23,12 +23,13 @@ public class SelectedItemsToPluginModelConverter : IValueConverter
             var ret = new List<RTSharp.Shared.Abstractions.Torrent>();
             foreach (var t in selected) {
                 if (t.IsGroup) {
+                    // copy
                     var group = t.Members!.Select(x => x.ToPluginModel()).ToArray();
                     foreach (var member in group)
                         member.Group = group;
                     ret.AddRange(group);
                 } else if (!grouped.Contains(t))
-                    ret.Add(t.ToPluginModel());
+                    ret.Add(t.GetPluginModel());
             }
             return ret.AsReadOnly();
         }

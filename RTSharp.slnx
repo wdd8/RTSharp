@@ -18,6 +18,9 @@
     <Project Path="src/plugins/RTSharp.ServerScriptPlayground.Plugin/RTSharp.ServerScriptPlayground.Plugin.csproj">
       <BuildDependency Project="src/RTSharp/RTSharp.csproj" />
     </Project>
+    <Project Path="src/plugins/RTSharp.ReleaseFilters.Plugin/RTSharp.ReleaseFilters.Plugin.csproj">
+      <BuildDependency Project="src/RTSharp/RTSharp.csproj" />
+    </Project>
   </Folder>
   <Folder Name="/qbittorrent/">
     <Project Path="src/qbittorrent/RTSharp.DataProvider.Qbittorrent.Plugin/RTSharp.DataProvider.Qbittorrent.Plugin.csproj">

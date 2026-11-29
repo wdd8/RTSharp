@@ -151,22 +151,10 @@ public partial class TorrentListingViewModel
             var actions = In.GroupBy(x => x.DataOwner).Select(x => (
                 Core.ActionQueue.GetActionQueueEntry(x.Key.Host),
                 ActionQueueAction.New("Set sequential download", async (action) => {
-                    var torrents = x.ToArray();
-                    var prevStates = new bool[torrents.Length];
-                    for (var i = 0;i < torrents.Length;i++) {
-                        // set in hopes that update will set it to what this is anyway, but this is faster
-                        prevStates[i] = torrents[i].IsSequentialDownload;
-                        torrents[i].IsSequentialDownload = enable;
-                    }
-
                     try {
                         await x.Key.Instance.SetSequentialDownload([.. x.Select(t => t.Hash)], enable);
                     } catch (Exception ex) {
                         Log.Logger.Error(ex, "Failed to set sequential download value");
-
-                        for (var i = 0;i < torrents.Length;i++) {
-                            torrents[i].IsSequentialDownload = prevStates[i];
-                        }
                     }
                 })
             ));
@@ -184,7 +172,7 @@ public partial class TorrentListingViewModel
     {
         In = Torrent.ExpandGroups(In);
         var allTorrents = In.ToInfoHashDictionary(x => x.Hash);
-        var groups = await Task.WhenAll(In.GroupBy(x => x.DataOwner).Select(x => x.Key.Instance.GetFiles(x.Select(i => i.ToPluginModel()).ToArray())));
+        var groups = await Task.WhenAll(In.GroupBy(x => x.DataOwner).Select(x => x.Key.Instance.GetFiles(x.Select(i => i.GetPluginModel()).ToArray())));
         var tasks = new List<Task>();
 
         foreach (var torrentFiles in groups) {
@@ -341,7 +329,7 @@ public partial class TorrentListingViewModel
         var result = await DeleteTorrentsConfirmationDialog(App.MainWindow, (ulong)In.DistinctBy(dataKey).Sum(x => (decimal)x.WantedSize), In.Count, true);
 
         if (result)
-            await ActionForMulti(In, "Remove torrents and data", (dp, torrents) => dp.Instance.RemoveTorrentsAndData([.. torrents.Select(x => x.ToPluginModel())]));
+            await ActionForMulti(In, "Remove torrents and data", (dp, torrents) => dp.Instance.RemoveTorrentsAndData([.. torrents.Select(x => x.GetPluginModel())]));
     }
 
     public bool CanExecuteGetDotTorrents() => CanExecuteAction("Get .torrent");
@@ -354,7 +342,7 @@ public partial class TorrentListingViewModel
         if (String.IsNullOrEmpty(result))
             return;
 
-        var tasks = In.GroupBy(x => x.DataOwner).Select(x => (Core.ActionQueue.GetActionQueueEntry(x.Key.Host)!, x.Key.Instance.GetDotTorrents([.. x.Select(i => i.ToPluginModel())])));
+        var tasks = In.GroupBy(x => x.DataOwner).Select(x => (Core.ActionQueue.GetActionQueueEntry(x.Key.Host)!, x.Key.Instance.GetDotTorrents([.. x.Select(i => i.GetPluginModel())])));
 
         await Task.WhenAll(tasks.Select((data) => {
             return data.Item1.Queue.RunAction(ActionQueueAction.New("Download .torrent files", async (action) => {
@@ -375,7 +363,7 @@ public partial class TorrentListingViewModel
 
         TorrentEditorWindowViewModel viewModel;
         try {
-            var dotTorrent = (await torrent.DataOwner.Instance.GetDotTorrents([torrent.ToPluginModel()])).Single().Value;
+            var dotTorrent = (await torrent.DataOwner.Instance.GetDotTorrents([torrent.GetPluginModel()])).Single().Value;
             viewModel = new TorrentEditorWindowViewModel(torrent, dotTorrent);
         } catch (Exception ex) {
             Log.Logger.Error(ex, "Failed to load .torrent for editing");
@@ -445,7 +433,7 @@ public partial class TorrentListingViewModel
         In = Torrent.ExpandGroups(In);
 
         foreach (var torrent in In) {
-            var source = torrent.ToPluginModel();
+            var source = torrent.GetPluginModel();
 
             var target = await Core.TorrentDuplication.SelectTarget(App.MainWindow, source, x => x.Host.Config.Plugin.InstanceId != source.DataOwner.Host.Config.Plugin.InstanceId);
             if (target == null)

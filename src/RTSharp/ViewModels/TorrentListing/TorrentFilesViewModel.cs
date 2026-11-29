@@ -219,7 +219,7 @@ public partial class TorrentFilesViewModel : ObservableObject
             return;
 
         try {
-            await Torrent.DataOwner.Instance.Files.SetFilePriority(Torrent.ToPluginModel(), [.. indexes], Priority);
+            await Torrent.DataOwner.Instance.Files.SetFilePriority(Torrent.GetPluginModel(), [.. indexes], Priority);
         } catch (Exception ex) {
             Log.Logger.Error(ex, "Failed to set file priority");
         }

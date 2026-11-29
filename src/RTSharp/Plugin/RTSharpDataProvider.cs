@@ -113,6 +113,8 @@ public abstract class RTSharpDataProvider : IDataProviderHost
     public IDisposable RegisterTorrentContextMenuItem(Func<System.Collections.IList, MenuItem> Add, Action<System.Collections.IList> Remove, string[]? Parent = null) => Host.RegisterTorrentContextMenuItem(Add, Remove, Parent);
     public IDisposable HookTorrentListingEvLoadingRow(Action<object, DataGridRowEventArgs> fx) => Host.HookTorrentListingEvLoadingRow(fx);
     public IDisposable HookTorrentListingEvLoadingCell(string ColumnKey, Action<object, DataGridCell> fx) => Host.HookTorrentListingEvLoadingCell(ColumnKey, fx);
+    public IDisposable RegisterTorrentListingFilter(string Key, Func<string, Func<Torrent, bool>> CreatePredicate) => Host.RegisterTorrentListingFilter(Key, CreatePredicate);
+    public void RefreshTorrentListingFilter() => Host.RefreshTorrentListingFilter();
     public IDisposable HookAddTorrentEvDragDrop(Func<object, ValueTask> fx) => Host.HookAddTorrentEvDragDrop(fx);
     public IReadOnlyCollection<Torrent> Torrents => Host.Torrents;
     public IReadOnlyCollection<IPluginHost> Plugins => Host.Plugins;

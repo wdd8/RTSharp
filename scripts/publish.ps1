@@ -17,6 +17,7 @@ dotnet publish ./src/plugins/RTSharp.CrossSeed.Plugin -c Release -r $Rid --no-se
 dotnet publish ./src/plugins/RTSharp.MassTrackerRewrite.Plugin -c Release -r $Rid --no-self-contained -o "$(Join-Path $pwd $outDir 'plugins/MassTrackerRewrite')" /p:ScriptsDir="$(Join-Path $pwd 'scripts')/"
 dotnet publish ./src/plugins/RTSharp.ColoredRatio.Plugin -c Release -r $Rid --no-self-contained -o "$(Join-Path $pwd $outDir 'plugins/ColoredRatio')" /p:ScriptsDir="$(Join-Path $pwd 'scripts')/"
 dotnet publish ./src/plugins/RTSharp.ServerScriptPlayground.Plugin -c Release -r $Rid --no-self-contained -o "$(Join-Path $pwd $outDir 'plugins/ServerScriptPlayground')" /p:ScriptsDir="$(Join-Path $pwd 'scripts')/"
+dotnet publish ./src/plugins/RTSharp.ReleaseFilters.Plugin -c Release -r $Rid --no-self-contained -o "$(Join-Path $pwd $outDir 'plugins/ReleaseFilters')" /p:ScriptsDir="$(Join-Path $pwd 'scripts')/"
 dotnet publish ./src/rtorrent/RTSharp.DataProvider.Rtorrent.Plugin -c Release -r $Rid --no-self-contained -o "$(Join-Path $pwd $outDir 'plugins/DataProvider.Rtorrent')" /p:ScriptsDir="$(Join-Path $pwd 'scripts')/"
 dotnet publish ./src/qbittorrent/RTSharp.DataProvider.Qbittorrent.Plugin -c Release -r $Rid --no-self-contained -o "$(Join-Path $pwd $outDir 'plugins/DataProvider.Qbittorrent')" /p:ScriptsDir="$(Join-Path $pwd 'scripts')/"
 dotnet publish ./src/transmission/RTSharp.DataProvider.Transmission.Plugin -c Release -r $Rid --no-self-contained -o "$(Join-Path $pwd $outDir 'plugins/DataProvider.Transmission')" /p:ScriptsDir="$(Join-Path $pwd 'scripts')/"

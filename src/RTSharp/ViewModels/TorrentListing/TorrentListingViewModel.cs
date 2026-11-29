@@ -628,7 +628,7 @@ public partial class TorrentListingViewModel : ObservableViewModel
 
         var ret = new List<(Torrent Torrent, T Item)>();
         foreach (var owner in torrents.GroupBy(x => x.DataOwner)) {
-            var fetched = await Fetch(owner.Key.Instance, [.. owner.Select(x => x.ToPluginModel())]);
+            var fetched = await Fetch(owner.Key.Instance, [.. owner.Select(x => x.GetPluginModel())]);
 
             foreach (var torrent in owner) {
                 if (!fetched.TryGetValue(torrent.Hash, out var items))

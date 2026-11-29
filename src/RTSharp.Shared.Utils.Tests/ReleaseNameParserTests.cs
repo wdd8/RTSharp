@@ -46,6 +46,10 @@ public class ReleaseNameParserTests
         Assert.Equal("movie", release.Type);
         Assert.Equal("deep web", release.Title);
         Assert.Equal(2015, release.Year);
+        Assert.Equal("1080p", release.Resolution);
+        Assert.Equal(["x264"], release.Codec);
+        Assert.Equal("group", release.Group);
+        Assert.Empty(release.HDR);
     }
 
     [Fact]

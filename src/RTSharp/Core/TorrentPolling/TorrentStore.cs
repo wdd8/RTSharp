@@ -622,7 +622,7 @@ public sealed class TorrentStore
         }
     }
 
-    private void Rebuild()
+    public void Rebuild()
     {
         ResyncTotals();
 

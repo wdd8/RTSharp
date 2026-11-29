@@ -112,6 +112,21 @@ public interface IPluginHost
     IDisposable HookTorrentListingEvLoadingCell(string ColumnKey, Action<object, DataGridCell> fx);
 
     /// <summary>
+    /// Registers a filter for the torrent listing filter box (Ctrl+F), written there as <c>Key:Value</c>, or <c>Key:"Value"</c> for a value with spaces.
+    /// </summary>
+    /// <param name="Key">Word before the colon, case-insensitive</param>
+    /// <param name="CreatePredicate">
+    /// Receives the text after the colon and returns whether a torrent is kept. UI thread-bound, use <see cref="RefreshTorrentListingFilter"/> later to re-evaluate if needed
+    /// </param>
+    /// <returns>Unregister</returns>
+    IDisposable RegisterTorrentListingFilter(string Key, Func<string, Func<Torrent, bool>> CreatePredicate);
+
+    /// <summary>
+    /// Runs the torrent listing filter. Thread-safe
+    /// </summary>
+    void RefreshTorrentListingFilter();
+
+    /// <summary>
     /// Hooks AddTorrent EvDragDrop event, which allows to modify AddTorrent window ViewModel
     /// </summary>
     /// <param name="fx">AddTorrentViewModel</param>

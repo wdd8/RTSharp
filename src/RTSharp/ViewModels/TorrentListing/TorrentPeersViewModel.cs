@@ -66,7 +66,7 @@ namespace RTSharp.ViewModels.TorrentListing
                 return;
 
             try {
-                await torrent.DataOwner.Instance.Peer.AddPeer(torrent.ToPluginModel(), endpoint);
+                await torrent.DataOwner.Instance.Peer.AddPeer(torrent.GetPluginModel(), endpoint);
             } catch (Exception ex) {
                 Log.Logger.Error(ex, "Adding peer failed");
             }
@@ -84,7 +84,7 @@ namespace RTSharp.ViewModels.TorrentListing
 
             foreach (var peer in selected) {
                 try {
-                    await peer.Torrent.DataOwner.Instance.Peer.BanPeer(peer.Torrent.ToPluginModel(), peer.IPPort);
+                    await peer.Torrent.DataOwner.Instance.Peer.BanPeer(peer.Torrent.GetPluginModel(), peer.IPPort);
                 } catch (Exception ex) {
                     Log.Logger.Error(ex, "Banning peer {Peer} failed", peer.IPPortDisplay);
                 }

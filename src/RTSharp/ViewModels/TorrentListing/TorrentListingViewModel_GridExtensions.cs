@@ -219,9 +219,60 @@ public partial class TorrentListingViewModel
             return;
         }
 
-        FilteringAdapterFactory.SetSearchPredicate(x =>
-            x.Name.Contains(value, StringComparison.OrdinalIgnoreCase) ||
-            x.LabelsDisplay.Contains(value, StringComparison.OrdinalIgnoreCase));
+        static bool matchesText(Torrent x, string text) =>
+            x.Name.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+            x.LabelsDisplay.Contains(text, StringComparison.OrdinalIgnoreCase);
+
+        var predicates = new List<Func<Shared.Abstractions.Torrent, bool>>();
+        var text = new List<string>();
+        for (var x = 0;x < value.Length;) {
+            if (value[x] == ' ') {
+                x++;
+                continue;
+            }
+
+            var end = value.IndexOf(' ', x);
+            if (end == -1)
+                end = value.Length;
+
+            // key
+            var colon = value.IndexOf(':', x, end - x);
+            if (colon <= x || !Plugin.Plugins.TryGetTorrentListingFilter(value.AsSpan(x, colon - x), out var createPredicate)) {
+                text.Add(value[x..end]);
+                x = end;
+                continue;
+            }
+
+            // value
+            if (colon + 1 < value.Length && value[colon + 1] == '"') {
+                var quoteEnd = value.IndexOf('"', colon + 2);
+                if (quoteEnd == -1)
+                    quoteEnd = value.Length;
+                predicates.Add(createPredicate(value[(colon + 2)..quoteEnd]));
+                x = quoteEnd + 1;
+            } else {
+                predicates.Add(createPredicate(value[(colon + 1)..end]));
+                x = end;
+            }
+        }
+
+        if (predicates.Count == 0) {
+            FilteringAdapterFactory.SetSearchPredicate(x => matchesText(x, value));
+        } else {
+            var remainingText = String.Join(' ', text);
+            FilteringAdapterFactory.SetSearchPredicate(x => {
+                if (remainingText.Length != 0 && !matchesText(x, remainingText))
+                    return false;
+
+                var model = x.GetPluginModel();
+                foreach (var predicate in predicates) {
+                    if (!predicate(model))
+                        return false;
+                }
+
+                return true;
+            });
+        }
     }
 
     public void PostGridStateRestore()

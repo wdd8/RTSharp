@@ -108,7 +108,7 @@ namespace RTSharp.ViewModels.TorrentListing
                 return;
 
             try {
-                await torrent.DataOwner.Instance.Tracker.AddNewTracker(torrent.ToPluginModel(), url);
+                await torrent.DataOwner.Instance.Tracker.AddNewTracker(torrent.GetPluginModel(), url);
             } catch (Exception ex) {
                 Log.Logger.Error(ex, "Adding new tracker failed");
             }
@@ -141,7 +141,7 @@ namespace RTSharp.ViewModels.TorrentListing
             var oldTracker = trackers[0].Uri;
 
             try {
-                await torrent.DataOwner.Instance.Tracker.RemoveTracker(torrent.ToPluginModel(), oldTracker);
+                await torrent.DataOwner.Instance.Tracker.RemoveTracker(torrent.GetPluginModel(), oldTracker);
             } catch (Exception ex) {
                 Log.Logger.Error(ex, "Removing tracker failed");
             }
@@ -290,7 +290,7 @@ namespace RTSharp.ViewModels.TorrentListing
                 return;
 
             try {
-                await torrent.DataOwner.Instance.Tracker.ReplaceTracker(torrent.ToPluginModel(), oldTracker, newTracker);
+                await torrent.DataOwner.Instance.Tracker.ReplaceTracker(torrent.GetPluginModel(), oldTracker, newTracker);
             } catch (Exception ex) {
                 Log.Logger.Error(ex, "Replacing tracker failed");
             }

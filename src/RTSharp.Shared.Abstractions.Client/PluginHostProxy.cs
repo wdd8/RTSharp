@@ -37,6 +37,8 @@ internal sealed class PluginHostProxy<TConfig>(IPluginHost Inner) : IPluginHost<
 
     public IDisposable HookTorrentListingEvLoadingRow(Action<object, DataGridRowEventArgs> fx) => Inner.HookTorrentListingEvLoadingRow(fx);
     public IDisposable HookTorrentListingEvLoadingCell(string ColumnKey, Action<object, DataGridCell> fx) => Inner.HookTorrentListingEvLoadingCell(ColumnKey, fx);
+    public IDisposable RegisterTorrentListingFilter(string Key, Func<string, Func<Torrent, bool>> CreatePredicate) => Inner.RegisterTorrentListingFilter(Key, CreatePredicate);
+    public void RefreshTorrentListingFilter() => Inner.RefreshTorrentListingFilter();
     public IDisposable HookAddTorrentEvDragDrop(Func<object, ValueTask> fx) => Inner.HookAddTorrentEvDragDrop(fx);
 
     public IReadOnlyCollection<Torrent> Torrents => Inner.Torrents;

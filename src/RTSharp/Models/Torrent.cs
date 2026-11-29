@@ -1046,6 +1046,25 @@ namespace RTSharp.Models
             if (_isSequentialDownload != changes.IsSequentialDownload) {
                 IsSequentialDownload = changes.IsSequentialDownload;
             }
+
+            Interlocked.Increment(ref PluginModelVersion);
+        }
+
+        private sealed record PluginModelCache(int Version, Shared.Abstractions.Torrent Model);
+        private PluginModelCache? _pluginModelCache;
+
+        private int PluginModelVersion;
+
+        public Shared.Abstractions.Torrent GetPluginModel()
+        {
+            var version = Volatile.Read(ref PluginModelVersion);
+            var cached = Volatile.Read(ref _pluginModelCache);
+            if (cached?.Version == version)
+                return cached.Model;
+
+            var model = ToPluginModel();
+            Volatile.Write(ref _pluginModelCache, new PluginModelCache(version, model));
+            return model;
         }
 
         public Shared.Abstractions.Torrent ToPluginModel()

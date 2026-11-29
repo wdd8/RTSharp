@@ -1,0 +1,4 @@
+{
+    "Module": "RTSharp.ReleaseFilters.Plugin.dll",
+    "Description": "Filters torrents by parts of their release name, such as res:1080p, in the filter box"
+}
