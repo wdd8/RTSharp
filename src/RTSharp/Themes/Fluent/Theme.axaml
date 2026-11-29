@@ -61,10 +61,6 @@
         <Setter Property="MinHeight" Value="0" />
     </Style>
 
-    <Style Selector="DataGridCell:current /template/ Border#FocusVisual">
-        <Setter Property="IsVisible" Value="False" />
-    </Style>
-
     <Style Selector="ScrollBar">
         <Setter Property="AllowAutoHide" Value="False" />
     </Style>

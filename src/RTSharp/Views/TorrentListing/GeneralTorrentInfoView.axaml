@@ -21,10 +21,9 @@
         <torrentListing:GeneralTorrentInfoViewModel />
     </Design.DataContext>
 
-    <Panel>
-        <ContentControl Content="{Binding Torrent}">
-            <ContentControl.ContentTemplate>
-                <DataTemplate x:DataType="models:Torrent">
+    <ContentControl Content="{Binding Shown}">
+        <ContentControl.DataTemplates>
+                <DataTemplate DataType="models:Torrent">
                     <StackPanel Margin="8 16 8 8">
                         <TextBlock FontSize="16" Text="{Binding Name}" Margin="0 0 0 8" />
 
@@ -73,12 +72,8 @@
                         </GroupBox>
                     </StackPanel>
                 </DataTemplate>
-            </ContentControl.ContentTemplate>
-        </ContentControl>
 
-        <ContentControl Content="{Binding Summary}">
-            <ContentControl.ContentTemplate>
-                <DataTemplate x:DataType="models:TorrentSelectionSummary">
+                <DataTemplate DataType="models:TorrentSelectionSummary">
                     <StackPanel Margin="8 16 8 8">
                         <TextBlock FontSize="16" Text="{Binding CountDisplay}" Margin="0 0 0 8" />
 
@@ -118,7 +113,6 @@
                         </GroupBox>
                     </StackPanel>
                 </DataTemplate>
-            </ContentControl.ContentTemplate>
-        </ContentControl>
-    </Panel>
+        </ContentControl.DataTemplates>
+    </ContentControl>
 </UserControl>

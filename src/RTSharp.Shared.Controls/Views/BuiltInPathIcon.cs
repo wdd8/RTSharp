@@ -26,11 +26,13 @@ public class BuiltInPathIcon : PathIcon
     static BuiltInPathIcon()
     {
         ValueProperty.Changed.AddClassHandler<BuiltInPathIcon>((o, e) => o.OnValueChanged());
-        AffectsRender<BuiltInPathIcon>(ForegroundProperty);
+        AffectsRender<BuiltInPathIcon>(ForegroundProperty, BackgroundProperty, DataProperty);
     }
 
     public BuiltInPathIcon()
     {
+        Template = null;
+
         ResourcesChanged += (_, _) => {
             if (Generation != BuiltInIcon.Generation)
                 OnValueChanged();
@@ -77,6 +79,22 @@ public class BuiltInPathIcon : PathIcon
         base.Render(Context);
 
         var bounds = new Rect(Bounds.Size);
+
+        if (Background != null)
+            Context.FillRectangle(Background, bounds);
+
+        if (Data != null && Foreground != null) {
+            var geometryBounds = Data.Bounds;
+            if (geometryBounds.Width > 0 && geometryBounds.Height > 0) {
+                var scale = Math.Min(bounds.Width / geometryBounds.Width, bounds.Height / geometryBounds.Height);
+                var transform = Matrix.CreateTranslation(-geometryBounds.X, -geometryBounds.Y) *
+                    Matrix.CreateScale(scale, scale) *
+                    Matrix.CreateTranslation((bounds.Width - geometryBounds.Width * scale) / 2, (bounds.Height - geometryBounds.Height * scale) / 2);
+
+                using (Context.PushTransform(transform))
+                    Context.DrawGeometry(Foreground, null, Data);
+            }
+        }
 
         if (Image != null)
             Context.DrawImage(Image, bounds);

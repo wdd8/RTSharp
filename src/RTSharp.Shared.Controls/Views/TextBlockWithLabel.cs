@@ -1,15 +1,28 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
-using Avalonia.Styling;
+using Avalonia.Controls.Documents;
+using Avalonia.Media;
 
 namespace RTSharp.Shared.Controls.Views
 {
-    public partial class TextBlockWithLabel : UserControl
+    /// <summary>
+    /// A label followed by its value
+    /// </summary>
+    public class TextBlockWithLabel : Decorator
     {
+        private readonly Run LabelRun;
+        private readonly Run TextRun;
+
         public TextBlockWithLabel()
         {
-            InitializeComponent();
+            LabelRun = new Run(_label);
+            TextRun = new Run(_text);
+
+            // The background makes the whole line hit-testable, e.g. for a context menu
+            Child = new TextBlock {
+                Background = Brushes.Transparent,
+                Inlines = new InlineCollection { LabelRun, new Run(" "), TextRun }
+            };
         }
 
 #region Label
@@ -29,7 +42,10 @@ namespace RTSharp.Shared.Controls.Views
         /// </summary>
         public string Label {
             get { return _label; }
-            set { SetAndRaise(LabelProperty, ref _label, value); }
+            set {
+                if (SetAndRaise(LabelProperty, ref _label, value))
+                    LabelRun.Text = value;
+            }
         }
 #endregion Label
 
@@ -50,7 +66,10 @@ namespace RTSharp.Shared.Controls.Views
         /// </summary>
         public string Text {
             get { return _text; }
-            set { SetAndRaise(TextProperty, ref _text, value); }
+            set {
+                if (SetAndRaise(TextProperty, ref _text, value))
+                    TextRun.Text = value;
+            }
         }
 #endregion Text
     }

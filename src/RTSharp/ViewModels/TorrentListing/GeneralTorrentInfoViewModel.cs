@@ -12,10 +12,14 @@ namespace RTSharp.ViewModels.TorrentListing
     public partial class GeneralTorrentInfoViewModel : ObservableObject
     {
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(Shown))]
         public partial Torrent? Torrent { get; set; }
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(Shown))]
         public partial TorrentSelectionSummary? Summary { get; set; }
+
+        public object? Shown => (object?)Torrent ?? Summary;
 
         [ObservableProperty]
         public partial IList<Shared.Abstractions.PieceState> Pieces { get; set; }

@@ -336,8 +336,7 @@
 								  CommandParameter="{Binding}"
 								  Width="16" Height="16" Margin="4 0 0 0" VerticalAlignment="Center" />
 					<TextBlock DockPanel.Dock="Right" Text="{Binding MemberCount, Mode=OneWay, StringFormat='({0})'}" IsVisible="{Binding IsGroup, Mode=OneWay}" Margin="4 0 0 0" VerticalAlignment="Center" />
-					<StackPanel Orientation="Horizontal" Spacing="4" ClipToBounds="True">
-					  <Panel Width="16" IsVisible="{Binding Group, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}" />
+					<StackPanel Orientation="Horizontal" Spacing="4" ClipToBounds="True" Classes.GroupMember="{Binding Group, Mode=OneWay, Converter={x:Static ObjectConverters.IsNotNull}}">
 					  <Panel IsVisible="{DynamicResource TorrentListingStateIconsVisible}" VerticalAlignment="Center">
 						<shared:BuiltInPathIcon Value="{Binding StateIcon, Mode=OneWay}" />
 						<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
@@ -380,6 +379,10 @@
 				<Style Selector="DataGridRow">
 				  <Setter Property="BorderThickness" Value="1 0 0 0" />
 				  <Setter Property="BorderBrush" Value="DarkGray" />
+				</Style>
+				<!-- Torrents listed under a group are indented one level: 16 px plus the name row's spacing -->
+				<Style Selector="StackPanel.GroupMember">
+				  <Setter Property="Margin" Value="20 0 0 0" />
 				</Style>
 				<Style Selector="DataGridCell.ExactSize">
 				  <Setter Property="ToolTip.Tip">

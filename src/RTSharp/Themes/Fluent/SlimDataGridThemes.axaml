@@ -1,48 +1,26 @@
 <Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Styles.Resources>
     <ResourceDictionary>
+      <Thickness x:Key="SlimDataGridCellCurrencyBorderThickness">1</Thickness>
       <Thickness x:Key="SlimDataGridCellFocusBorderThickness">2</Thickness>
 
+      <!-- The cell paints its own background and border and hosts its content directly, so the template is empty -->
       <ControlTheme x:Key="SlimDataGridCellTheme" TargetType="DataGridCell">
+        <Setter Property="UseDirectChrome" Value="True" />
+        <Setter Property="UseDirectContentHost" Value="True" />
         <Setter Property="Background" Value="{DynamicResource DataGridCellBackgroundBrush}" />
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="VerticalContentAlignment" Value="Stretch" />
         <Setter Property="FontSize" Value="{DynamicResource DataGridCellFontSize}" />
         <Setter Property="MinHeight" Value="{StaticResource DataGridCellMinHeight}" />
         <Setter Property="Template">
-          <ControlTemplate>
-            <Border x:Name="CellBorder"
-                    Background="{TemplateBinding Background}"
-                    BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{TemplateBinding BorderThickness}"
-                    CornerRadius="{TemplateBinding CornerRadius}">
-              <Panel x:Name="PART_CellRoot">
-                <Rectangle x:Name="CurrencyVisual"
-                           IsVisible="False"
-                           HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                           Fill="Transparent" IsHitTestVisible="False"
-                           Stroke="{DynamicResource DataGridCurrencyVisualPrimaryBrush}"
-                           StrokeThickness="{StaticResource DataGridCellValidationStrokeThickness}" />
-                <Border x:Name="FocusVisual" IsHitTestVisible="False" IsVisible="False"
-                        BorderBrush="{DynamicResource DataGridCellFocusVisualPrimaryBrush}"
-                        BorderThickness="{StaticResource SlimDataGridCellFocusBorderThickness}" />
-                <ContentPresenter Name="PART_ContentPresenter"
-                                  Padding="{TemplateBinding Padding}"
-                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                  Background="{TemplateBinding Background}"
-                                  Content="{TemplateBinding Content}"
-                                  ContentTemplate="{TemplateBinding ContentTemplate}"
-                                  Foreground="{TemplateBinding Foreground}" />
-              </Panel>
-            </Border>
-          </ControlTemplate>
+          <ControlTemplate />
         </Setter>
-        <Style Selector="^:current /template/ Rectangle#CurrencyVisual">
-          <Setter Property="IsVisible" Value="True" />
+        <Style Selector="^:current">
+          <Setter Property="BorderBrush" Value="{DynamicResource DataGridCurrencyVisualPrimaryBrush}" />
+          <Setter Property="BorderThickness" Value="{StaticResource SlimDataGridCellCurrencyBorderThickness}" />
         </Style>
-        <Style Selector="^:focus /template/ Border#FocusVisual">
-          <Setter Property="IsVisible" Value="True" />
+        <Style Selector="^:focus:not(:current)">
+          <Setter Property="BorderBrush" Value="{DynamicResource DataGridCellFocusVisualPrimaryBrush}" />
+          <Setter Property="BorderThickness" Value="{StaticResource SlimDataGridCellFocusBorderThickness}" />
         </Style>
         <Style Selector="^:searchmatch">
           <Setter Property="Background" Value="{DynamicResource DataGridSearchMatchBrush}" />
