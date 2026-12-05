@@ -5,29 +5,28 @@ using System.Collections.Concurrent;
 
 namespace RTSharp.Daemon.Services;
 
-public class ChannelsService(IConfiguration Config, ILogger<ChannelsService> Logger)
+public class ChannelsService(ILogger<ChannelsService> Logger)
 {
     private readonly ConcurrentDictionary<string, GrpcChannel> ChannelsCache = new();
 
     public GrpcChannel GetChannel(string Url)
     {
         return ChannelsCache.GetOrAdd(Url, Url => {
-            var allowedClients = Config.GetSection("AllowedClients").Get<string[]>() ?? [];
-
             Logger.LogDebug($"Creating channel with certificate {Program.ServerCertificate.Current!.GetCertHashString(HashAlgorithmName.SHA256)}");
 
             return ChannelsCache[Url] = GrpcChannel.ForAddress(Url, new GrpcChannelOptions() {
                 HttpHandler = new SocketsHttpHandler() {
                     InitialHttp2StreamWindowSize = 16 * 1024 * 1024,
                     SslOptions = new System.Net.Security.SslClientAuthenticationOptions {
-                        ClientCertificates = [Program.ServerCertificate.Current!],
+                        EnabledSslProtocols = System.Security.Authentication.SslProtocols.Tls13,
+                        LocalCertificateSelectionCallback = (sender, targetHost, localCertificates, remoteCertificate, acceptableIssuers) => Program.ServerCertificate.Current!,
                         RemoteCertificateValidationCallback = (sender, certificate, chain, errors) => {
                             if (certificate == null)
                                 return false;
 
                             var clientThumbprint = certificate.GetCertHashString(HashAlgorithmName.SHA256);
 
-                            if (!allowedClients.Any(x => x.Equals(clientThumbprint, StringComparison.OrdinalIgnoreCase))) {
+                            if (!Program.AllowedClients.Any(x => x.Equals(clientThumbprint, StringComparison.OrdinalIgnoreCase))) {
                                 Logger.LogWarning($"Tried to connect to remote server, but server thumbprint {clientThumbprint} is not allowed");
                                 return false;
                             }

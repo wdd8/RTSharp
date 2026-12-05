@@ -36,6 +36,9 @@ public partial class Server : ObservableObject
     [ObservableProperty]
     public partial string? CertAlgorithm { get; set; }
 
+    [ObservableProperty]
+    public partial string? KeyExchange { get; set; }
+
     public bool IsServerValid =>
         !string.IsNullOrWhiteSpace(ServerId)
         && !string.IsNullOrWhiteSpace(Host)

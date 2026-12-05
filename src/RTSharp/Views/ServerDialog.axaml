@@ -43,14 +43,16 @@
         </Grid>
 
         <GroupBox Header="Certificate" IsVisible="{Binding HasCertificateDetails}">
-            <Grid ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{StaticResource ControlSpacing}" RowSpacing="4">
-                <sc:BuiltInIconImage Grid.Column="0" Grid.Row="0" Grid.RowSpan="3" Value="CERTIFICATE" Width="32" Height="32" VerticalAlignment="Top" Margin="0,0,4,0" />
+            <Grid ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{StaticResource ControlSpacing}" RowSpacing="4">
+                <sc:BuiltInIconImage Grid.Column="0" Grid.Row="0" Grid.RowSpan="4" Value="CERTIFICATE" Width="32" Height="32" VerticalAlignment="Top" Margin="0,0,4,0" />
                 <TextBlock Grid.Column="1" Grid.Row="0">Not before:</TextBlock>
                 <SelectableTextBlock Grid.Column="2" Grid.Row="0" Text="{Binding Server.CertNotBefore}" />
                 <TextBlock Grid.Column="1" Grid.Row="1">Not after:</TextBlock>
                 <SelectableTextBlock Grid.Column="2" Grid.Row="1" Text="{Binding Server.CertNotAfter}" />
                 <TextBlock Grid.Column="1" Grid.Row="2">TLS algorithm:</TextBlock>
                 <SelectableTextBlock Grid.Column="2" Grid.Row="2" Text="{Binding Server.CertAlgorithm}" />
+                <TextBlock Grid.Column="1" Grid.Row="3">Key exchange:</TextBlock>
+                <SelectableTextBlock Grid.Column="2" Grid.Row="3" Text="{Binding Server.KeyExchange}" />
             </Grid>
         </GroupBox>
 

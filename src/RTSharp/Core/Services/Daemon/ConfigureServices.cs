@@ -12,6 +12,7 @@ using MsBox.Avalonia.Models;
 using System;
 using System.IO;
 using System.Net.Http;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
@@ -77,13 +78,21 @@ public static class ConfigureServices
             Properties = {
                 { "__GrpcLoadBalancingDisabled", true }
             },
-            PlaintextStreamFilter = (context, cancellationToken) => {
-                if (context.PlaintextStream is System.Net.Security.SslStream tlsStm)
-                    DaemonService.RemoteCipherSuites[serverId] = tlsStm.NegotiatedCipherSuite.ToString();
-                return ValueTask.FromResult(context.PlaintextStream);
+            ConnectCallback = async (context, cancellationToken) => {
+                var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+                try {
+                    await socket.ConnectAsync(context.DnsEndPoint, cancellationToken);
+                    return new TlsHandshakeObserverStream(new NetworkStream(socket, ownsSocket: true),
+                        cipherSuite => DaemonService.RemoteCipherSuites[serverId] = cipherSuite.ToString(),
+                        keyExchange => DaemonService.RemoteKeyExchanges[serverId] = keyExchange);
+                } catch {
+                    socket.Dispose();
+                    throw;
+                }
             },
 
             SslOptions = new System.Net.Security.SslClientAuthenticationOptions {
+                EnabledSslProtocols = System.Security.Authentication.SslProtocols.Tls13,
                 ClientCertificates = [pkcs12],
 
                 RemoteCertificateValidationCallback = (httpRequestMessage, cert, certChain, policyErrors) => {

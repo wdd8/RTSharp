@@ -69,6 +69,7 @@ public partial class ManageServersWindowViewModel : ObservableObject
             value.CertNotBefore = null;
             value.CertNotAfter = null;
             value.CertAlgorithm = null;
+            value.KeyExchange = null;
             _ = TestConnection(value);
         }
     }
@@ -106,6 +107,7 @@ public partial class ManageServersWindowViewModel : ObservableObject
                 CertNotBefore = server.CertNotBefore,
                 CertNotAfter = server.CertNotAfter,
                 CertAlgorithm = server.CertAlgorithm,
+                KeyExchange = server.KeyExchange,
                 ConnectionStatus = server.ConnectionStatus,
                 Latency = server.Latency
             }
@@ -221,6 +223,9 @@ public partial class ManageServersWindowViewModel : ObservableObject
 
             if (DaemonService.RemoteCipherSuites.TryGetValue(server.ServerId, out var cipherSuite))
                 server.CertAlgorithm = cipherSuite;
+
+            if (DaemonService.RemoteKeyExchanges.TryGetValue(server.ServerId, out var keyExchange))
+                server.KeyExchange = keyExchange;
         } catch (Exception ex) {
             Log.Logger.Error(ex, "Ping to daemon has failed");
             while (ex.InnerException != null)

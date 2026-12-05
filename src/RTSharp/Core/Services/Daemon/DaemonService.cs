@@ -49,6 +49,8 @@ public class DaemonService : IDaemonService
 
     public static ConcurrentDictionary<string, string> RemoteCipherSuites { get; } = new();
 
+    public static ConcurrentDictionary<string, string> RemoteKeyExchanges { get; } = new();
+
     readonly GRPCServerService.GRPCServerServiceClient ServerClient;
     readonly GRPCFilesService.GRPCFilesServiceClient FilesClient;
     readonly GRPCLogsService.GRPCLogsServiceClient LogsClient;

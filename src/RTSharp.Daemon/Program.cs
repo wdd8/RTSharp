@@ -10,6 +10,7 @@ using System.Runtime.InteropServices;
 public static class Program
 {
     public static volatile ReloadableServerCertificate ServerCertificate = null!; // set later
+    public static volatile string[] AllowedClients = [];
 
     public static void Main(string[] args)
     {
@@ -114,11 +115,9 @@ public static class Program
 
         builder.Services.AddSingleton<RTSharp.Daemon.GRPCServices.DataProvider.RegisteredDataProviders>();
 
-        string[] allowedClients;
-
         bool loadConfig()
         {
-            allowedClients = builder.Configuration.GetSection("AllowedClients").Get<string[]>() ?? [];
+            AllowedClients = builder.Configuration.GetSection("AllowedClients").Get<string[]>() ?? [];
 
             var certs = builder.Configuration.GetCertificates();
 
@@ -147,6 +146,7 @@ public static class Program
             foreach (var address in builder.Configuration.GetListenAddresses()) {
                 kestrelServerOptions.Listen(IPEndPoint.Parse(address), cfg => {
                     cfg.UseHttps(opts => {
+                        opts.SslProtocols = System.Security.Authentication.SslProtocols.Tls13;
                         opts.ServerCertificateSelector = (ctx, sni) => ServerCertificate.Current;
                         opts.OnAuthenticate = (ctx, innerOpts) => {
                             var logger = kestrelServerOptions.ApplicationServices.GetRequiredService<ILogger<KestrelServer>>();
@@ -161,7 +161,7 @@ public static class Program
 
                                 var clientThumbprint = certificate.GetCertHashString(System.Security.Cryptography.HashAlgorithmName.SHA256);
 
-                                if (allowedClients?.Any() != true && false /* disable, allowing client depends on one button press which is not great */) {
+                                if (AllowedClients.Length == 0 && false /* disable, allowing client depends on one button press which is not great */) {
                                     Console.WriteLine();
                                     Console.WriteLine("You have no allowed clients set up, but a client is attempting to connect to");
                                     Console.WriteLine("the server.");
@@ -177,7 +177,7 @@ public static class Program
                                     return true;
                                 }
 
-                                if (allowedClients != null && allowedClients.Any(x => x.Equals(clientThumbprint, StringComparison.OrdinalIgnoreCase))) {
+                                if (AllowedClients.Any(x => x.Equals(clientThumbprint, StringComparison.OrdinalIgnoreCase))) {
                                     logger.LogInformation($"Client {ctx.RemoteEndPoint!.ToString()} (thumbprint {clientThumbprint}) connected");
                                     return true;
                                 }
